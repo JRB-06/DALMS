@@ -1,0 +1,2 @@
+# DALMS
+Destroy AMA LMS 

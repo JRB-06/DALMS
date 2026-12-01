@@ -6,23 +6,20 @@
 
 ## 1. Intent
 
-<!-- What problem exists today? Why solve it now? What happens if we do nothing? -->
-DALMS is a personal, terminal-based system that automatically answers the quizzes and exams in AMA's Moodle-based LMS . The owner supplies their login, picks a
+DALMS is a personal, terminal-based system that automatically answers the quizzes and exams in AMA's Moodle-based LMS. The owner supplies their login, picks a
 course, and runs DALMS to finish the quizzes for you. The point is to get the assessments
 done without sitting through them by hand.
 
 ## 2. Goals
 
-<!-- What this must accomplish. Write these as checkable outcomes. -->
 - Log in with the user's USN and password,
 - display available courses and the quizzes contained in each in the user's LMS account which users can select and pick which quizzes should DALMS run
 - manipulate the website elements to automatically answer the question
-- Answer each question through three tiers in order: context module, database,
-  LLM.
-- Handle AMA's question types: multiple choice, fill in the blank,
+- Answer each question through three tiers in order: LLM with the context
+  modules, database, then LLM alone.
+- Handle AMA's question types: multiple choice, true/false, fill in the blank,
   identification, dropdown, and drag-and-drop fill-in with correct answers.
   Adding a new type should mean adding one adapter, not changing the resolver.
-- Target roughly 80% accuracy on a run.
 - Return a short overview in the terminal.
 - Check for an internet connection before the user is asked to log in.
 - Easy to navigate terminal-based UI
@@ -31,7 +28,6 @@ done without sitting through them by hand.
 
 ## 3. Non-goals
 
-<!-- What is explicitly out of scope. Prevent scope creep here. -->
 - A GUI.
 - Guessing when no tier produces an answer.
 - A commercial/hosted service
@@ -40,18 +36,29 @@ done without sitting through them by hand.
 
 ## 4. Acceptance criteria
 
-<!-- Given/When/Then, or a checklist. How do we know each requirement is done? -->
-
-- [ ] Open the link given by the user
-- [ ] Sucessflly log in to the AMA LMS website
-- [ ] displays the available courses in the user's account
-- [ ] displays the quizzes contained in the course selected
-- [ ] scrape the questions accurately 
-- [ ] automatically answer the questions scraped 
+- [ ] **Preflight:** offline → error and exit before any login prompt.
+- [ ] **Database preflight:** P-05 does not start until the database has been
+      checked to be working.
+- [ ] **Login:** valid URL + filled creds → course list; invalid creds stop before P-02.
+- [ ] **Scraping:** fixed 10-question sample → stems, options, types, and
+      drag-and-drop slot counts captured correctly.
+- [ ] **Tier order:** modules present → LLM with module context first, DB only
+      on miss, LLM alone only when DB misses; overview records which tier
+      answered each item.
+- [ ] **One-adapter rule:** adding a new type needs a new adapter only,
+      no resolver change.
+- [ ] **Skip-not-guess:** all tiers fail → item skipped, not guessed, and
+      counted in the overview.
+- [ ] **Multi-value:** drag-and-drop with N slots returns a list of N values.
+- [ ] **Overview:** reports answered/skipped counts and terminates cleanly.
+- [ ] **Early exit:** `quit` at any pipeline prompt, or at the Ctrl+P pause
+      prompt, ends the run without submitting to or changing anything on the
+      AMA LMS website.
+- [ ] **Pause:** Ctrl+P at any point, including during P-05, opens a prompt
+      that accepts `quit` to end the run or any other input to resume.
 
 ## 5. Constraints & assumptions
 
-<!-- Technical, legal, budget, timeline constraints. Assumptions that, if false, change the spec. -->
 - Personal project: low setup and no running cost beat scale.
 - The review is available immediately after submission, in the same session.
 - AMA LMS constraints: limited attempts depending on the quizzes, limited time for every attempt depending on the quiz, cannot run two instances at the same time
@@ -64,6 +71,6 @@ done without sitting through them by hand.
   assessments may breach AMA's terms; the owner has accepted that risk, but
   credentials and keys must still be kept out of the database and logs.
 - Requires an LLM key
-- the LMS is already configured to provide only the answer
+- The LLM is configured to provide only the answer, without explanations.
 
 

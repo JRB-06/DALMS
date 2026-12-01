@@ -1,24 +1,18 @@
-# Interface: <name>
+# Interface: DALMS
 
 > **Status:** Draft 
-> **Owner:** <name> · **Updated:** <YYYY-MM-DD>
-> **Spec:** <link to specs.md>
+> **Owner:** Reiko
+> **Updated:** 2026-11-30
 
 
-## Endpoints / operations
-
-<!-- One per interface. Delete this block if the interface is UI-only. -->
-
-```
-<METHOD> <path> — <purpose>
-Request:  <schema or fields>
-Response: <schema or fields>
-Errors:   <status codes and meanings>
-```
 
 
 ## UI behavior
-command-based navigation. Includes a cmd entry point in release
+command-based navigation. Includes a CMD entry in release
+Type `quit` at any prompt in P-01 through P-06 to terminate the run immediately.
+Press Ctrl+P at any point, including during P-05, to pause and open a prompt;
+`quit` there ends the run, any other input resumes it. Ending the run only
+stops DALMS — nothing is submitted to or changed on the AMA LMS website.
 1. **`P-01 Authentication`**  
    --url ""
 2. **`P-02 Course selection`**  
@@ -33,34 +27,64 @@ command-based navigation. Includes a cmd entry point in release
   --module "path\to\module"  (optional)
   --attempt 1 (throw error if exceeding max attempts)  
   --auto
+5.  **`P-05 Question scraping and answering`**  
+  displays the status of the run (which item it is currently on, which tier it's currently at on the item, which quiz it's currently working on)
 6.  **`P-06 Overview`**  
   Displays information regarding the run
 
 
-## Error cases (see architecture.md)
+## Error cases
+
+### Global
 
 - Internet connection error - no connection/timeout  
 - syntax error - invalid syntax  
 - LLM error - cannot communicate with LLM, no LLM API connected
+- a second instance is already running (only one run at a time)
+- Playwright browser missing or fails to launch
+- SQLite database file missing, locked, or corrupt
+- database preflight failed → P-05 does not start
+- a failed step is retried until it works; the run otherwise continues
+- credentials or keys about to be written to logs/database — abort
+- attempt time limit exceeded mid-run
 
--  **P-01**  
- url error: Invalid link  
-credential error: invalid credentials
+### P-01 Authentication
 
--   **P-02**    
-input error - invalid input
+- url error: Invalid link  
+- credential error: invalid credentials
+- username or password empty in `creds.json`
+- login timed out or blocked by a bot/CAPTCHA check
 
--  **P-03**    
- input error - invalid input
+### P-02 Course selection
 
-- **P-04**  
-parameter error - invalid parameter
+- input error - invalid input
+- no courses found / course list failed to load
 
-- **P-05**
+### P-03 Choose Quizzes
 
-- **P-06**  
+- input error - invalid input
+- no quizzes found
+- quiz locked, already completed, or accepting no attempts
 
+### P-04 Parameters
 
-## Notes
+- parameter error - invalid parameter
+- `--attempt` exceeds the quiz's maximum attempts
+- module path does not exist, is unreadable, or is not a PDF
+- no text could be extracted from the context module
 
-- 
+### P-05 Question scraping and answering
+
+- question type has no adapter (unsupported type)
+- scraper found no question or ambiguous elements
+- drag-and-drop answer count does not match the number of slots
+- database lookup fails or returns a malformed answer
+- LLM answer cannot be mapped to any available option
+- LLM rate-limited or timed out mid-run
+- submission rejected / auto-submit failed
+- every tier failed - item skipped (reported in overview, not fatal)
+
+### P-06 Overview
+
+- overview cannot be displayed / run summary data missing
+

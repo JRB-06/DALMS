@@ -3,3 +3,5 @@ test-key/
 __pycache__/
 *.pyc
 .pytest_cache/
+*:Zone.Identifier
+data/questions.db

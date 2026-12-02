@@ -4,6 +4,7 @@ set -euo pipefail
 uv venv .venv --clear
 uv pip install --python .venv/bin/python -r requirements.txt
 uv run --python .venv/bin/python python -m playwright install chromium
+uv run --python .venv/bin/python -m dalms.database
 
 # Linux needs Chromium's OS libraries too; this prompts for sudo.
 if [ "$(uname -s)" = "Linux" ]; then

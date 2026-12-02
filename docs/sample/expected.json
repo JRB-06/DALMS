@@ -1,0 +1,125 @@
+[
+  {
+    "id": "q1",
+    "source_question": "20",
+    "type": "multichoice",
+    "stem": "It is a crucial function that manages the speed discrepancy that exists between the speed of transfer of data between the processor and memory and peripheral devices.",
+    "options": [
+      "Error detection",
+      "Data buffering",
+      "Control and timing",
+      "Device communication"
+    ],
+    "answer": "Data buffering",
+    "slots": 1
+  },
+  {
+    "id": "q2",
+    "source_question": "10",
+    "type": "multichoice",
+    "stem": "_______ are used in devices such as cameras, GPS systems and call phones.",
+    "options": [
+      "Floppy Disk",
+      "Hard Drive",
+      "Flash Drive",
+      "Memory Card"
+    ],
+    "answer": "Memory Card",
+    "slots": 1
+  },
+  {
+    "id": "q3",
+    "source_question": "4",
+    "type": "multichoice",
+    "stem": "_______ refers to recording data using light.",
+    "options": [
+      "External memory",
+      "Optical storage",
+      "Magnetic tape",
+      "Magnetic disk"
+    ],
+    "answer": "Optical storage",
+    "slots": 1
+  },
+  {
+    "id": "q4",
+    "source_question": "21",
+    "type": "truefalse",
+    "stem": "Any peripheral device that is not housed inside the computer cabinet. Monitors, keyboards, mice and printers are inherently in ternal devices.",
+    "options": [
+      "True",
+      "False"
+    ],
+    "answer": "False",
+    "slots": 1
+  },
+  {
+    "id": "q5",
+    "source_question": "23",
+    "type": "truefalse",
+    "stem": "I/O module stands for Input / Output module, which is a device that acts as the connective bridge between a computer system at one end and an I/O or peripheral device of some kind at the other, such as a mouse keypad, webcam or scanner.",
+    "options": [
+      "True",
+      "False"
+    ],
+    "answer": "False",
+    "slots": 1
+  },
+  {
+    "id": "q6",
+    "source_question": "24",
+    "type": "shortanswer",
+    "stem": "This major function enables a computer system to carry out its intended function, which is to communicate with the external world in whichever way it needs to.",
+    "answer": "I/O module",
+    "slots": 1
+  },
+  {
+    "id": "q7",
+    "source_question": "30",
+    "type": "ddimageortext",
+    "stem": "Speed and Fault Tolerance (Popular)",
+    "slots": 4,
+    "answer_order": [
+      "parity E + F",
+      "parity C + D",
+      "parity A + B"
+    ]
+  },
+  {
+    "id": "q8",
+    "source_question": "27",
+    "type": "ddimageortext",
+    "stem": "BLOCK DIAGRAM OF I/O PROCESSOR",
+    "slots": 6,
+    "answer_order": [
+      "Memory Unit",
+      "Memory Bus",
+      "Central Processing Unit (CPU)",
+      "IOP",
+      "Peripheral Devices"
+    ]
+  },
+  {
+    "id": "q9",
+    "type": "dropdown",
+    "stem": "It is a crucial function that manages the speed discrepancy that exists between the speed of transfer of data between the processor and memory and peripheral devices.",
+    "options": [
+      "Error detection",
+      "Data buffering",
+      "Control and timing",
+      "Device communication"
+    ],
+    "answer": "Data buffering",
+    "slots": 1,
+    "origin": "synthetic"
+  },
+  {
+    "id": "q10",
+    "type": "fill-in-the-blank",
+    "stem": "may be called as the Internal Storage device.",
+    "answer": null,
+    "slots": 1,
+    "origin": "synthetic",
+    "note": "correct answer not supplied; fill before using as an answer key"
+  }
+]

@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Synthetic dropdown fixture</title>
+</head>
+<body>
+<!-- Hand-made fixture, not captured from the live site.
+     Moodle-style multiple choice rendered with a dropdown layout.
+     Expected answers: Q1 = "Data buffering", Q2 = "Register". -->
+
+<div id="question-1" class="que multichoice">
+  <div class="info">
+    <h3 class="no">Question <span class="qno">1</span></h3>
+  </div>
+  <div class="content">
+    <div class="formulation clearfix">
+      <h4 class="accesshide">Question text</h4>
+      <div class="qtext">
+        <p>It is a crucial function that manages the speed discrepancy that exists
+        between the speed of transfer of data between the processor and memory
+        and peripheral devices.</p>
+      </div>
+      <fieldset class="ablock">
+        <legend class="prompt">Select one:</legend>
+        <div class="answer">
+          <label class="sr-only" for="q1_answer">Answer</label>
+          <select id="q1_answer" name="q1_answer" class="custom-select">
+            <option value="0">Error detection</option>
+            <option value="1">Data buffering</option>
+            <option value="2">Control and timing</option>
+            <option value="3">Device communication</option>
+          </select>
+        </div>
+      </fieldset>
+    </div>
+  </div>
+</div>
+
+<div id="question-2" class="que multichoice">
+  <div class="info">
+    <h3 class="no">Question <span class="qno">2</span></h3>
+  </div>
+  <div class="content">
+    <div class="formulation clearfix">
+      <h4 class="accesshide">Question text</h4>
+      <div class="qtext">
+        <p>Which component holds the instruction currently being executed?</p>
+      </div>
+      <fieldset class="ablock">
+        <legend class="prompt">Select one:</legend>
+        <div class="answer">
+          <label class="sr-only" for="q2_answer">Answer</label>
+          <select id="q2_answer" name="q2_answer" class="custom-select">
+            <option value="0">Hard disk</option>
+            <option value="1">Register</option>
+            <option value="2">Monitor</option>
+            <option value="3">Printer</option>
+          </select>
+        </div>
+      </fieldset>
+    </div>
+  </div>
+</div>
+
+</body>
+</html>

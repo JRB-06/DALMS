@@ -1,24 +1,43 @@
 import csv
 import json
-import quopri
 import re
 import sqlite3
+import unicodedata
+from dataclasses import dataclass
 from pathlib import Path
 
 DB_PATH = Path("data/questions.db")
 
-_QUOTED_PRINTABLE = re.compile(r"=[0-9A-Fa-f]{2}")
-_TRUNCATED_QP = re.compile(r"(?<![0-9A-Fa-f=])([0-9A-Fa-f]{2}(?:=[0-9A-Fa-f]{2}){2})")
+_QP_ESCAPE = re.compile(rb"=([0-9A-Fa-f]{2})")
+_TRUNCATED_QP = re.compile(rb"(?<![0-9A-Fa-f=])((?:C2|C3|E2|F0)(?:=[0-9A-Fa-f]{2}){2,3})")
+
+
+@dataclass
+class BuildResult:
+    inserted: int
+    duplicates: int
+    conflicts: int
+
+
+def _decode_quoted_printable(text: str) -> str:
+    data = _TRUNCATED_QP.sub(lambda match: b"=" + match.group(1), text.encode("utf-8"))
+
+    def replace(match: re.Match[bytes]) -> bytes:
+        byte = int(match.group(1), 16)
+        return match.group(0) if byte < 0x80 else bytes([byte])
+
+    decoded_bytes = _QP_ESCAPE.sub(replace, data)
+    try:
+        decoded = decoded_bytes.decode("utf-8")
+    except UnicodeDecodeError:
+        return text
+    if any(ord(char) < 32 and char not in "\r\n\t" for char in decoded):
+        return text
+    return decoded
 
 
 def clean_text(value: str) -> str:
-    text = value.strip()
-    text = _TRUNCATED_QP.sub(r"=\1", text)
-    if _QUOTED_PRINTABLE.search(text):
-        try:
-            text = quopri.decodestring(text.encode("utf-8")).decode("utf-8")
-        except (UnicodeError, ValueError):
-            pass
+    text = _decode_quoted_printable(value.strip())
     for codec in ("cp1252", "latin-1"):
         try:
             repaired = text.encode(codec).decode("utf-8")
@@ -31,13 +50,16 @@ def clean_text(value: str) -> str:
 
 
 def normalize_key(stem: str) -> str:
-    return re.sub(r"[^a-z0-9]+", " ", stem.lower()).strip()
+    text = unicodedata.normalize("NFKC", stem).lower()
+    text = re.sub(r"\s+", " ", text).strip()
+    text = re.sub(r"\s*([^\w\s])\s*", r"\1", text)
+    return text.strip(".,!?;:'\"()[]{}")
 
 
-def build_database(csv_path: Path, db_path: Path) -> int:
+def build_database(csv_path: Path, db_path: Path) -> BuildResult:
     db_path = Path(db_path)
     db_path.parent.mkdir(parents=True, exist_ok=True)
-    inserted = 0
+    result = BuildResult(inserted=0, duplicates=0, conflicts=0)
     with sqlite3.connect(db_path) as connection:
         connection.execute(
             "CREATE TABLE IF NOT EXISTS answers ("
@@ -57,12 +79,20 @@ def build_database(csv_path: Path, db_path: Path) -> int:
                 if not key:
                     continue
                 answer_json = json.dumps([answer], ensure_ascii=False)
-                cursor = connection.execute(
-                    "INSERT OR IGNORE INTO answers (stem_key, stem, answer_json) VALUES (?, ?, ?)",
+                existing = connection.execute(
+                    "SELECT answer_json FROM answers WHERE stem_key = ?", (key,)
+                ).fetchone()
+                if existing is not None:
+                    result.duplicates += 1
+                    if existing[0] != answer_json:
+                        result.conflicts += 1
+                    continue
+                connection.execute(
+                    "INSERT INTO answers (stem_key, stem, answer_json) VALUES (?, ?, ?)",
                     (key, stem, answer_json),
                 )
-                inserted += max(cursor.rowcount, 0)
-    return inserted
+                result.inserted += 1
+    return result
 
 
 def lookup_answer(stem: str, db_path: Path = DB_PATH) -> list[str] | None:
@@ -78,5 +108,8 @@ def lookup_answer(stem: str, db_path: Path = DB_PATH) -> list[str] | None:
 
 
 if __name__ == "__main__":
-    source = Path("data/answers.csv")
-    print(f"inserted {build_database(source, DB_PATH)} answers")
+    result = build_database(Path("data/answers.csv"), DB_PATH)
+    print(
+        f"inserted {result.inserted} answers; "
+        f"{result.duplicates} duplicate stems ({result.conflicts} conflicting)"
+    )

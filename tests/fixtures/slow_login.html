@@ -1,0 +1,17 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="utf-8"><title>Log in to SEMESTRALEXAM 2612</title></head>
+<body>
+<form id="login">
+  <input type="text" name="username" id="username">
+  <input type="password" name="password" id="password">
+  <button type="submit" id="loginbtn">Log in</button>
+</form>
+<script>
+document.getElementById("login").addEventListener("submit", function (event) {
+  event.preventDefault();
+  setTimeout(function () { window.location = "moodle_dashboard.html"; }, 6000);
+});
+</script>
+</body>
+</html>

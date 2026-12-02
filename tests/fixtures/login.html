@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="utf-8"><title>Log in to SEMESTRALEXAM 2612</title></head>
+<body>
+<form id="loginform">
+  <input type="text" name="username" id="username" placeholder="Username">
+  <input type="password" name="password" id="password" placeholder="Password">
+  <button type="submit">Log in</button>
+</form>
+<p id="error" hidden></p>
+<script>
+document.getElementById("loginform").addEventListener("submit", function (event) {
+  event.preventDefault();
+  const username = document.getElementById("username").value;
+  const password = document.getElementById("password").value;
+  if (username === "test-user" && password === "test-pass") {
+    window.location = "welcome.html";
+  } else {
+    const error = document.getElementById("error");
+    error.hidden = false;
+    error.textContent = "Invalid credentials";
+  }
+});
+</script>
+</body>
+</html>

@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="utf-8"><title>Log in to SEMESTRALEXAM 2612</title></head>
+<body>
+<form id="login">
+  <input type="text" name="username" id="username">
+  <input type="password" name="password" id="password">
+  <button type="submit" id="loginbtn">Log in</button>
+</form>
+<div id="login-error-message" class="alert alert-danger" hidden>
+  Invalid login, please try again
+</div>
+<script>
+document.getElementById("login").addEventListener("submit", function (event) {
+  event.preventDefault();
+  const username = document.getElementById("username").value;
+  const password = document.getElementById("password").value;
+  if (username === "test-user" && password === "test-pass") {
+    window.location = "moodle_dashboard.html";
+  } else {
+    document.getElementById("login-error-message").hidden = false;
+  }
+});
+</script>
+</body>
+</html>

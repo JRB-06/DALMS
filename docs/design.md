@@ -53,7 +53,7 @@ stops DALMS — nothing is submitted to or changed on the AMA LMS website.
 - url error: Invalid link  
 - credential error: invalid credentials
 - username or password empty in `creds.json`
-- login timed out or blocked by a bot/CAPTCHA check
+- login timed out
 
 ### P-02 Course selection
 

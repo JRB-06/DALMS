@@ -3,6 +3,7 @@ import sys
 from pathlib import Path
 
 from dalms.auth import ConnectivityError, LoginError, authenticate
+from dalms.courses import CourseSelectionError, list_courses, select_course
 from dalms.keys import load_keys
 
 KEY_DIR = Path(__file__).resolve().parent.parent / "key"
@@ -23,7 +24,12 @@ def main(argv: list[str] | None = None) -> int:
         keys = load_keys(KEY_DIR)
         with authenticate(args.url, keys) as session:
             print(session.page.title())
-    except (ConnectivityError, LoginError, FileNotFoundError, ValueError) as error:
+            courses = list_courses(session.page)
+            for number, course in enumerate(courses, 1):
+                print(f"{number}. {course.name}")
+            selected = select_course(courses, input("Select course: "))
+            print(f"Selected: {selected.name}")
+    except (ConnectivityError, LoginError, CourseSelectionError, FileNotFoundError, ValueError) as error:
         print(str(error), file=sys.stderr)
         return 1
     return 0

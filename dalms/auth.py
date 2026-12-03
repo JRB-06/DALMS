@@ -48,7 +48,14 @@ def _rejected(page: Page) -> bool:
 
 
 def _logged_in(page: Page) -> bool:
-    return _visible(page, _DASHBOARD) and "login" not in page.url.lower()
+    if "login" in page.url.lower():
+        return False
+    if page.locator('input[name="password"]').count():
+        return False
+    if _visible(page, _DASHBOARD):
+        return True
+    body = _body_text(page)
+    return any(phrase in body for phrase in ("my courses", "dashboard"))
 
 
 def authenticate(url: str, keys: Keys) -> Session:

@@ -1,3 +1,7 @@
 @echo off
 cd /d "%~dp0"
-uv run --python .venv\Scripts\python.exe python -m dalms.cli %*
+if "%~1"=="" (
+  cmd.exe /k
+) else (
+  uv run --python .venv\Scripts\python.exe python -m dalms.cli %*
+)

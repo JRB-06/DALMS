@@ -3,7 +3,7 @@ import sys
 from pathlib import Path
 
 from dalms.auth import ConnectivityError, LoginError, authenticate
-from dalms.courses import CourseSelectionError, list_courses, select_course
+from dalms.courses import CourseSelectionError, list_courses, open_course_list, select_course
 from dalms.keys import load_keys
 
 KEY_DIR = Path(__file__).resolve().parent.parent / "key"
@@ -24,6 +24,7 @@ def main(argv: list[str] | None = None) -> int:
         keys = load_keys(KEY_DIR)
         with authenticate(args.url, keys) as session:
             print(session.page.title())
+            open_course_list(session.page)
             courses = list_courses(session.page)
             for number, course in enumerate(courses, 1):
                 print(f"{number}. {course.name}")

@@ -1,5 +1,3 @@
-import os
-
 from urllib.error import HTTPError, URLError
 from urllib.request import Request, urlopen
 
@@ -49,25 +47,18 @@ def _rejected(page: Page) -> bool:
     )
 
 
-def _debug(page: Page, label: str) -> None:
-    if not os.environ.get("DALMS_DEBUG"):
-        return
-    print(
-        f"[auth:{label}] url={page.url!r} title={page.title()!r}\n"
-        f"  password_field={page.locator('input[name=\"password\"]').count()} "
-        f"dashboard={page.locator(_DASHBOARD).count()} "
-        f"error={page.locator(_LOGIN_ERROR).count()}\n"
-        f"  body={page.locator('body').inner_text()[:400]!r}"
-    )
-
-
 def _logged_in(page: Page) -> bool:
-    return _visible(page, _DASHBOARD) and "login" not in page.url.lower()
+    if "login" in page.url.lower():
+        return False
+    if page.locator('input[name="password"]').count():
+        return False
+    if _visible(page, _DASHBOARD):
+        return True
+    body = _body_text(page)
+    return any(phrase in body for phrase in ("my courses", "dashboard"))
 
 
 def authenticate(url: str, keys: Keys) -> Session:
-    if os.environ.get("DALMS_DEBUG"):
-        print(f"[auth:keys] username={keys.username[:2]!r} strip_differs={keys.username != keys.username.strip()}")
     check_connectivity(url)
     session = start_session()
     try:
@@ -81,15 +72,12 @@ def authenticate(url: str, keys: Keys) -> Session:
                 raise LoginError("invalid link: no login form")
             page.fill('input[name="username"]', keys.username)
             page.fill('input[name="password"]', keys.password)
-            _debug(page, "after-click")
             page.click('button[type="submit"]')
-            _debug(page, "after-submit")
             for _ in range(120):
                 if _rejected(page) or _logged_in(page):
                     break
                 page.wait_for_timeout(250)
             else:
-                _debug(page, "timeout")
                 raise PlaywrightTimeoutError("login result never appeared")
         except PlaywrightTimeoutError as error:
             raise LoginError("login timed out") from error

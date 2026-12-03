@@ -30,6 +30,14 @@ def _course_name(link: object) -> str:
     return link.inner_text().strip()
 
 
+def open_course_list(page: Page) -> None:
+    link = page.locator("a:visible").filter(has_text="My courses")
+    if link.count() == 0:
+        raise CourseSelectionError("course list failed to load")
+    link.first.click()
+    page.wait_for_load_state("domcontentloaded")
+
+
 def list_courses(page: Page, timeout: int = 5000) -> list[Course]:
     try:
         page.wait_for_selector(COURSE_LINK, timeout=timeout)

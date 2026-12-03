@@ -1,3 +1,3 @@
 @echo off
 cd /d "%~dp0"
-cmd.exe /k
+uv run --python .venv\Scripts\python.exe python -m dalms.cli %*

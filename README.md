@@ -13,4 +13,15 @@ if missing: winget install astral-sh.uv
 
 > uv run --python .venv\Scripts\python.exe python -m playwright install chromium  
 
-> uv run --python .venv\Scripts\python.exe python -m pytest -q  
+> uv run --python .venv\Scripts\python.exe python -m pytest -q    
+
+Expected Result:  passed in s
+
+## Run
+
+Open DALMS.bat  
+
+> DALMS --url"(link to LMS)"  
+
+> 
+

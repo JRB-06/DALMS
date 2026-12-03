@@ -2,11 +2,24 @@ from pathlib import Path
 
 import pytest
 
-from dalms.courses import Course, CourseSelectionError, list_courses, select_course
+from dalms.courses import Course, CourseSelectionError, list_courses, open_course_list, select_course
 from dalms.session import start_session
 
 ROOT = Path(__file__).resolve().parent.parent
 COURSES_PAGE = ROOT / "docs/DALMS Training/My courses _ SEMESTRALEXAM 2612.html"
+
+
+def test_open_course_list_navigates_from_the_home_page() -> None:
+    home = Path(__file__).parent / "fixtures/home.html"
+    session = start_session()
+    try:
+        session.page.goto(home.resolve().as_uri())
+        open_course_list(session.page)
+        courses = list_courses(session.page)
+    finally:
+        session.close()
+
+    assert [course.name for course in courses] == ["Full Test Course 1", "Full Test Course 2"]
 
 
 def test_list_courses_reads_names_and_urls_from_the_training_page() -> None:

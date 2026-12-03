@@ -5,7 +5,7 @@ from pathlib import Path
 
 import pytest
 
-from dalms.auth import LoginError, authenticate, check_connectivity
+from dalms.auth import LoginError, _logged_in, authenticate, check_connectivity
 from dalms.keys import Keys
 from dalms.session import start_session
 
@@ -14,6 +14,18 @@ FIXTURES = Path(__file__).parent / "fixtures"
 
 def fixture_url(name: str) -> str:
     return (FIXTURES / name).as_uri()
+
+
+def test_logged_in_detects_moodle_home_page() -> None:
+    session = start_session()
+    try:
+        session.page.set_content(
+            "<title>Home</title><nav><a>Dashboard</a><a>My courses</a></nav>"
+            "<h1>Home</h1><p>Hi, Test User! 👋</p>"
+        )
+        assert _logged_in(session.page) is True
+    finally:
+        session.close()
 
 
 def test_authenticate_returns_a_logged_in_session() -> None:

@@ -14,17 +14,19 @@ def write_keys(tmp_path: Path, username: str, password: str) -> None:
     )
 
 
-def test_cli_logs_in_and_selects_a_course(tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]) -> None:
+def test_cli_logs_in_selects_a_course_and_all_quizzes(tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]) -> None:
     write_keys(tmp_path, "test-user", "test-pass")
     monkeypatch.setattr(cli, "KEY_DIR", tmp_path)
-    monkeypatch.setattr("builtins.input", lambda _: "1")
+    answers = iter(["1", "all"])
+    monkeypatch.setattr("builtins.input", lambda _: next(answers))
 
     exit_code = cli.main(["--url", (FIXTURES / "login.html").as_uri()])
 
     assert exit_code == 0
     output = capsys.readouterr().out
-    assert "My courses" in output
     assert "Full Test Course 1" in output
+    assert "1. Quiz One" in output
+    assert "attempts: 2" in output
 
 
 def test_cli_stops_on_an_invalid_course_number(tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]) -> None:
@@ -46,6 +48,18 @@ def test_cli_stops_on_bad_credentials(tmp_path: Path, monkeypatch: pytest.Monkey
 
     assert exit_code == 1
     assert "invalid credentials" in capsys.readouterr().err
+
+
+def test_cli_stops_on_an_invalid_quiz_number(tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]) -> None:
+    write_keys(tmp_path, "test-user", "test-pass")
+    monkeypatch.setattr(cli, "KEY_DIR", tmp_path)
+    answers = iter(["1", "9"])
+    monkeypatch.setattr("builtins.input", lambda _: next(answers))
+
+    exit_code = cli.main(["--url", (FIXTURES / "login.html").as_uri()])
+
+    assert exit_code == 1
+    assert "invalid input" in capsys.readouterr().err
 
 
 def test_cli_requires_the_url_flag(capsys: pytest.CaptureFixture[str]) -> None:

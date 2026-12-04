@@ -1,10 +1,12 @@
 import argparse
 import sys
 from pathlib import Path
+from urllib.parse import urljoin
 
 from dalms.auth import ConnectivityError, LoginError, authenticate
 from dalms.courses import CourseSelectionError, list_courses, open_course_list, select_course
 from dalms.keys import load_keys
+from dalms.quizzes import QuizSelectionError, list_quizzes, select_quizzes
 
 KEY_DIR = Path(__file__).resolve().parent.parent / "key"
 
@@ -30,7 +32,20 @@ def main(argv: list[str] | None = None) -> int:
                 print(f"{number}. {course.name}")
             selected = select_course(courses, input("Select course: "))
             print(f"Selected: {selected.name}")
-    except (ConnectivityError, LoginError, CourseSelectionError, FileNotFoundError, ValueError) as error:
+            session.page.goto(urljoin(session.page.url, selected.url))
+            quizzes = list_quizzes(session.page)
+            for number, quiz in enumerate(quizzes, 1):
+                print(f"{number}. {quiz.name} - attempts: {quiz.attempts or '?'}")
+            chosen = select_quizzes(quizzes, input("Select quizzes (numbers or all): "))
+            print("Selected quizzes: " + ", ".join(quiz.name for quiz in chosen))
+    except (
+        ConnectivityError,
+        LoginError,
+        CourseSelectionError,
+        QuizSelectionError,
+        FileNotFoundError,
+        ValueError,
+    ) as error:
         print(str(error), file=sys.stderr)
         return 1
     return 0

@@ -17,7 +17,7 @@ def write_keys(tmp_path: Path, username: str, password: str) -> None:
 def test_cli_logs_in_selects_a_course_and_all_quizzes(tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]) -> None:
     write_keys(tmp_path, "test-user", "test-pass")
     monkeypatch.setattr(cli, "KEY_DIR", tmp_path)
-    answers = iter(["1", "all"])
+    answers = iter(["1", "2"])
     monkeypatch.setattr("builtins.input", lambda _: next(answers))
 
     exit_code = cli.main(["--url", (FIXTURES / "login.html").as_uri()])
@@ -26,7 +26,7 @@ def test_cli_logs_in_selects_a_course_and_all_quizzes(tmp_path: Path, monkeypatc
     output = capsys.readouterr().out
     assert "Full Test Course 1" in output
     assert "1. Quiz One" in output
-    assert "remaining: 0" in output
+    assert "remaining: 1" in output
 
 
 def test_cli_stops_on_an_invalid_course_number(tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]) -> None:
@@ -48,6 +48,36 @@ def test_cli_stops_on_bad_credentials(tmp_path: Path, monkeypatch: pytest.Monkey
 
     assert exit_code == 1
     assert "invalid credentials" in capsys.readouterr().err
+
+
+def test_cli_accepts_run_parameter_flags(tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]) -> None:
+    write_keys(tmp_path, "test-user", "test-pass")
+    monkeypatch.setattr(cli, "KEY_DIR", tmp_path)
+    answers = iter(["1", "2"])
+    monkeypatch.setattr("builtins.input", lambda _: next(answers))
+
+    exit_code = cli.main(
+        ["--url", (FIXTURES / "login.html").as_uri(), "--attempt", "1", "--auto"]
+    )
+
+    assert exit_code == 0
+    output = capsys.readouterr().out
+    assert "Attempts: 1" in output
+    assert "Auto-submit: on" in output
+
+
+def test_cli_stops_when_attempt_count_exceeds_remaining(tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]) -> None:
+    write_keys(tmp_path, "test-user", "test-pass")
+    monkeypatch.setattr(cli, "KEY_DIR", tmp_path)
+    answers = iter(["1", "2"])
+    monkeypatch.setattr("builtins.input", lambda _: next(answers))
+
+    exit_code = cli.main(
+        ["--url", (FIXTURES / "login.html").as_uri(), "--attempt", "5"]
+    )
+
+    assert exit_code == 1
+    assert "remaining attempts" in capsys.readouterr().err
 
 
 def test_cli_stops_on_an_invalid_quiz_number(tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]) -> None:

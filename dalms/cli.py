@@ -29,14 +29,15 @@ def main(argv: list[str] | None = None) -> int:
             open_course_list(session.page)
             courses = list_courses(session.page)
             for number, course in enumerate(courses, 1):
-                print(f"{number}. {course.name}")
+                print(f"{number}. {course.name}\n=========================")
             selected = select_course(courses, input("Select course: "))
             print(f"Selected: {selected.name}")
             session.page.goto(urljoin(session.page.url, selected.url))
             quizzes = list_quizzes(session.page)
             for number, quiz in enumerate(quizzes, 1):
-                print(f"{number}. {quiz.name} - attempts: {quiz.attempts or '?'}")
-            chosen = select_quizzes(quizzes, input("Select quizzes (numbers or all): "))
+                label = quiz.remaining if quiz.remaining is not None else "?"
+                print(f"{number}. {quiz.name} - remaining: {label}")
+            chosen = select_quizzes(quizzes, input("=========================\n Select quizzes (numbers or all): "))
             print("Selected quizzes: " + ", ".join(quiz.name for quiz in chosen))
     except (
         ConnectivityError,

@@ -1,3 +1,5 @@
+import os
+import pathlib
 from dataclasses import dataclass
 
 from playwright.sync_api import Page, TimeoutError as PlaywrightTimeoutError
@@ -42,6 +44,11 @@ def list_courses(page: Page, timeout: int = 5000) -> list[Course]:
     try:
         page.wait_for_selector(COURSE_LINK, timeout=timeout)
     except PlaywrightTimeoutError as error:
+        if os.environ.get("DALMS_DEBUG"):
+            pathlib.Path("courses-timeout.html").write_text(
+                page.content(), encoding="utf-8"
+            )
+            print(f"[courses:timeout] url={page.url!r} title={page.title()!r}")
         if page.locator("h1:has-text('My courses'), .dashboard-card-deck").count():
             raise CourseSelectionError("no courses found") from error
         raise CourseSelectionError("course list failed to load") from error

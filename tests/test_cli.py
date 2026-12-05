@@ -26,7 +26,7 @@ def test_cli_logs_in_selects_a_course_and_all_quizzes(tmp_path: Path, monkeypatc
     output = capsys.readouterr().out
     assert "Full Test Course 1" in output
     assert "1. Quiz One" in output
-    assert "attempts: 2" in output
+    assert "remaining: 0" in output
 
 
 def test_cli_stops_on_an_invalid_course_number(tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]) -> None:

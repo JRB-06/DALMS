@@ -30,6 +30,17 @@ def test_quiz_entries_reads_the_real_course_page() -> None:
     ]
 
 
+def test_quiz_entries_reads_the_grid_course_layout() -> None:
+    session = start_session()
+    try:
+        session.page.goto((FIXTURES / "course_grid.html").resolve().as_uri())
+        entries = quiz_entries(session.page)
+    finally:
+        session.close()
+
+    assert [name for name, _ in entries] == ["Prelim Exam", "Midterm Exam"]
+
+
 def test_list_quizzes_skips_locked_and_reads_attempts() -> None:
     session = start_session()
     try:
@@ -39,11 +50,11 @@ def test_list_quizzes_skips_locked_and_reads_attempts() -> None:
         session.close()
 
     assert [quiz.name for quiz in quizzes] == ["Quiz One", "Quiz Two"]
-    assert [quiz.attempts for quiz in quizzes] == ["2", "1"]
+    assert [quiz.remaining for quiz in quizzes] == [0, 1]
 
 
 def test_select_quizzes_accepts_numbers_and_all() -> None:
-    quizzes = [Quiz("A", "a", "1"), Quiz("B", "b", "2")]
+    quizzes = [Quiz("A", "a", 1), Quiz("B", "b", 2)]
 
     assert select_quizzes(quizzes, "2,1") == [quizzes[1], quizzes[0]]
     assert select_quizzes(quizzes, "(1,2)") == quizzes
@@ -52,7 +63,7 @@ def test_select_quizzes_accepts_numbers_and_all() -> None:
 
 @pytest.mark.parametrize("answer", ["0", "3", "abc", "1,9", ""])
 def test_select_quizzes_rejects_invalid_input(answer: str) -> None:
-    quizzes = [Quiz("A", "a", "1"), Quiz("B", "b", "2")]
+    quizzes = [Quiz("A", "a", 1), Quiz("B", "b", 2)]
 
     with pytest.raises(QuizSelectionError, match="invalid input"):
         select_quizzes(quizzes, answer)

@@ -4,7 +4,10 @@ from urllib.parse import urljoin
 
 from playwright.sync_api import Page
 
-QUIZ_LINK = 'a.courseindex-link[href*="mod/quiz/view.php"]'
+QUIZ_LINK = (
+    'a.courseindex-link[href*="mod/quiz/view.php"], '
+    'a.aalink[href*="mod/quiz/view.php"]'
+)
 LOCK_MARKER = ".courseindex-locked"
 
 
@@ -16,20 +19,24 @@ class QuizSelectionError(Exception):
 class Quiz:
     name: str
     url: str
-    attempts: str | None
+    remaining: int | None
 
 
 def quiz_entries(page: Page) -> list[tuple[str, str]]:
     entries = []
+    seen_urls = set()
     links = page.locator(QUIZ_LINK)
     for index in range(links.count()):
         link = links.nth(index)
         lock = link.locator(f"xpath=ancestor::li[1]").locator(LOCK_MARKER)
         if lock.count() and lock.first.is_visible():
             continue
-        name = link.inner_text().strip()
+        instance = link.locator("span.instancename")
+        raw_name = instance.first.inner_text().strip() if instance.count() else link.inner_text().strip()
+        name = re.sub(r"\s+Quiz$", "", raw_name).strip()
         url = link.get_attribute("href") or ""
-        if name and url:
+        if name and url and url not in seen_urls:
+            seen_urls.add(url)
             entries.append((name, url))
     if not entries:
         raise QuizSelectionError("no quizzes found")
@@ -42,10 +49,11 @@ def list_quizzes(page: Page) -> list[Quiz]:
         absolute_url = urljoin(page.url, url)
         page.goto(absolute_url, wait_until="domcontentloaded")
         body = page.locator("body").inner_text()
-        match = re.search(r"Attempts allowed:\s*(\S+)", body)
-        attempts = match.group(1) if match else None
+        match = re.search(r"Attempts allowed:\s*(\d+)", body)
+        used = page.locator('a[href*="mod/quiz/review.php?attempt="]').count()
+        remaining = max(int(match.group(1)) - used, 0) if match else None
         page.go_back(wait_until="domcontentloaded")
-        quizzes.append(Quiz(name=name, url=absolute_url, attempts=attempts))
+        quizzes.append(Quiz(name=name, url=absolute_url, remaining=remaining))
     return quizzes
 
 

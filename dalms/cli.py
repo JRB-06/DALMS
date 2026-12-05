@@ -49,6 +49,12 @@ def main(argv: list[str] | None = None) -> int:
             print(f"Auto-submit: {'on' if config.auto_submit else 'off'}")
             if config.module_text:
                 print(f"Context modules: {len(config.module_text)} characters loaded")
+        answer = input("Confirm run? [y/N]: ").strip().lower()
+        if answer not in ("y", "yes"):
+            print("Program terminated.")
+            return 0
+        print("Run confirmed;  Executing automation.")
+        return 0
     except (
         ConnectivityError,
         LoginError,

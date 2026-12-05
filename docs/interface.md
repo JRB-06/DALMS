@@ -27,7 +27,7 @@ stops DALMS — nothing is submitted to or changed on the AMA LMS website.
   --module "path\to\module"  (optional)
   --attempt 1 (throw error if exceeding max attempts)  
   --auto
-  after user selects the quiz the system displays the parameters and a confirmation dialog where the user can confirm or cancel the run (return to P-01). after the user confirms the system can execute P-05
+  after user selects the quiz the system displays the parameters and a confirmation dialog where the user can confirm or cancel the run. Cancelling terminates the program; confirming lets the system execute P-05
 5.  **`P-05 Question scraping and answering`**  
   displays the status of the run (which item it is currently on, which tier it's currently at on the item, which quiz it's currently working on)
 6.  **`P-06 Overview`**  

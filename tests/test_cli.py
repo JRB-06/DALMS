@@ -17,7 +17,7 @@ def write_keys(tmp_path: Path, username: str, password: str) -> None:
 def test_cli_logs_in_selects_a_course_and_all_quizzes(tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]) -> None:
     write_keys(tmp_path, "test-user", "test-pass")
     monkeypatch.setattr(cli, "KEY_DIR", tmp_path)
-    answers = iter(["1", "2"])
+    answers = iter(["1", "2", "y"])
     monkeypatch.setattr("builtins.input", lambda _: next(answers))
 
     exit_code = cli.main(["--url", (FIXTURES / "login.html").as_uri()])
@@ -53,7 +53,7 @@ def test_cli_stops_on_bad_credentials(tmp_path: Path, monkeypatch: pytest.Monkey
 def test_cli_accepts_run_parameter_flags(tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]) -> None:
     write_keys(tmp_path, "test-user", "test-pass")
     monkeypatch.setattr(cli, "KEY_DIR", tmp_path)
-    answers = iter(["1", "2"])
+    answers = iter(["1", "2", "y"])
     monkeypatch.setattr("builtins.input", lambda _: next(answers))
 
     exit_code = cli.main(
@@ -69,7 +69,7 @@ def test_cli_accepts_run_parameter_flags(tmp_path: Path, monkeypatch: pytest.Mon
 def test_cli_stops_when_attempt_count_exceeds_remaining(tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]) -> None:
     write_keys(tmp_path, "test-user", "test-pass")
     monkeypatch.setattr(cli, "KEY_DIR", tmp_path)
-    answers = iter(["1", "2"])
+    answers = iter(["1", "2", "y"])
     monkeypatch.setattr("builtins.input", lambda _: next(answers))
 
     exit_code = cli.main(
@@ -83,13 +83,28 @@ def test_cli_stops_when_attempt_count_exceeds_remaining(tmp_path: Path, monkeypa
 def test_cli_stops_on_an_invalid_quiz_number(tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]) -> None:
     write_keys(tmp_path, "test-user", "test-pass")
     monkeypatch.setattr(cli, "KEY_DIR", tmp_path)
-    answers = iter(["1", "9"])
+    answers = iter(["1", "9", "y"])
     monkeypatch.setattr("builtins.input", lambda _: next(answers))
 
     exit_code = cli.main(["--url", (FIXTURES / "login.html").as_uri()])
 
     assert exit_code == 1
     assert "invalid input" in capsys.readouterr().err
+
+
+def test_cli_cancel_terminates_the_run(tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]) -> None:
+    write_keys(tmp_path, "test-user", "test-pass")
+    monkeypatch.setattr(cli, "KEY_DIR", tmp_path)
+    answers = iter(["1", "2", "n"])
+    monkeypatch.setattr("builtins.input", lambda _: next(answers))
+
+    exit_code = cli.main(["--url", (FIXTURES / "login.html").as_uri()])
+
+    assert exit_code == 0
+    output = capsys.readouterr().out
+    assert "Run cancelled" in output
+    assert output.count("My courses") == 1
+    assert "Run confirmed" not in output
 
 
 def test_cli_requires_the_url_flag(capsys: pytest.CaptureFixture[str]) -> None:

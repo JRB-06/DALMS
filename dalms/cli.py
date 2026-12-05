@@ -4,6 +4,8 @@ from pathlib import Path
 from urllib.parse import urljoin
 
 from dalms.auth import ConnectivityError, LoginError, authenticate
+from dalms.config import ConfigError, build_config
+from dalms.modules import ModuleError
 from dalms.courses import CourseSelectionError, list_courses, open_course_list, select_course
 from dalms.keys import load_keys
 from dalms.quizzes import QuizSelectionError, list_quizzes, select_quizzes
@@ -14,6 +16,9 @@ KEY_DIR = Path(__file__).resolve().parent.parent / "key"
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(prog="dalms", description="DALMS command line interface")
     parser.add_argument("--url", default="", help="LMS login URL")
+    parser.add_argument("--module", action="append", default=[], help="PDF context module")
+    parser.add_argument("--attempt", type=int, default=1, help="attempts per quiz")
+    parser.add_argument("--auto", action="store_true", help="submit each attempt")
     return parser
 
 
@@ -39,10 +44,17 @@ def main(argv: list[str] | None = None) -> int:
                 print(f"{number}. {quiz.name} - remaining: {label}")
             chosen = select_quizzes(quizzes, input("=========================\n Select quizzes (numbers or all): "))
             print("Selected quizzes: " + ", ".join(quiz.name for quiz in chosen))
+            config = build_config(args.attempt, args.module, args.auto, chosen)
+            print(f"Attempts: {config.attempts}")
+            print(f"Auto-submit: {'on' if config.auto_submit else 'off'}")
+            if config.module_text:
+                print(f"Context modules: {len(config.module_text)} characters loaded")
     except (
         ConnectivityError,
         LoginError,
         CourseSelectionError,
+        ConfigError,
+        ModuleError,
         QuizSelectionError,
         FileNotFoundError,
         ValueError,

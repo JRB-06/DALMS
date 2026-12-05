@@ -1,0 +1,15 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="utf-8"><title>Quiz attempt</title></head>
+<body>
+<form id="attemptform">
+  <button type="submit">Finish attempt...</button>
+</form>
+<script>
+document.getElementById("attemptform").addEventListener("submit", function (event) {
+  event.preventDefault();
+  window.location = "submitted.html";
+});
+</script>
+</body>
+</html>

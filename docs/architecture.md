@@ -15,7 +15,8 @@ A system built in python that runs a chromium session for every run to directly 
 - **Storage:** SQLite via the standard library, one local file. No server.
 - **Context modules:** PDFs the user adds before a run; text is extracted and
   fed into an LLM which supplies an answer.
-- **LLM:** API based input before setup
+- **LLM:** API based input before setup; vision-capable model (Groq
+  `qwen/qwen3.8-27b`) receives question text plus images from the stem/options.
 - **Output:** terminal overview only. Optionally show API token information
   when the user prompts for it.
 - **Question types:** per-type adapters read and fill questions. The same
@@ -70,4 +71,7 @@ A system built in python that runs a chromium session for every run to directly 
 - **Attempts and score:** both read from the LMS page elements — available
   attempts are displayed in P-04, and the score after submission decides
   whether P-05 re-attempts (skipped at 100%).
+- **Images:** images in the question stem or options are passed to the vision
+  LLM; no OCR or local image model. Groq allows up to 5 images per request —
+  items with more are skipped. Model ID is a preview and may change.
 

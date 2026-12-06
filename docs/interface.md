@@ -76,7 +76,7 @@ stops DALMS — nothing is submitted to or changed on the AMA LMS website.
 
 ### P-05 Question scraping and answering
 
-- question type has no adapter (unsupported type)
+- question type has no adapter (unsupported type, not fatal)
 - scraper found no question or ambiguous elements
 - drag-and-drop answer count does not match the number of slots
 - database lookup fails or returns a malformed answer

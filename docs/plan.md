@@ -52,6 +52,7 @@ The system will be built and tested phase by phase and will not proceed to the n
 &emsp;**Success Criteria**    
 -  the system can manipulate the website elements through playwright
 - the system can scrape the question accurately 
+- the system can pass images from the question stem and options to the LLM
 - the system can figure out what type of question it's encountered
 - the system can feed the user provided modules to the LLM as context (first tier)
 - skips the first tier if the user did not provide any modules

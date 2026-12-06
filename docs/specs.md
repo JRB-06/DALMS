@@ -20,6 +20,8 @@ done without sitting through them by hand.
 - Handle AMA's question types: multiple choice, true/false, fill in the blank,
   identification, dropdown, and drag-and-drop fill-in with correct answers.
   Adding a new type should mean adding one adapter, not changing the resolver.
+- Read images embedded in a question stem or its options and pass them to the
+  LLM as context.
 - Return a short overview in the terminal.
 - Check for an internet connection before the user is asked to log in.
 - Easy to navigate terminal-based UI
@@ -71,6 +73,7 @@ done without sitting through them by hand.
   assessments may breach AMA's terms; the owner has accepted that risk, but
   credentials and keys must still be kept out of the database and logs.
 - Requires an LLM key
-- The LLM is configured to provide only the answer, without explanations.
+- The LLM is configured to provide only the answer, without explanations; it
+  is vision-capable (Groq `qwen/qwen3.8-27b`) so it can read question images.
 
 

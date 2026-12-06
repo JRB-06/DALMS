@@ -8,6 +8,7 @@ from dalms.config import ConfigError, build_config
 from dalms.modules import ModuleError
 from dalms.courses import CourseSelectionError, list_courses, open_course_list, select_course
 from dalms.keys import load_keys
+from dalms.llm_config import configure_llm
 from dalms.quizzes import QuizSelectionError, list_quizzes, select_quizzes
 
 KEY_DIR = Path(__file__).resolve().parent.parent / "key"
@@ -15,6 +16,7 @@ KEY_DIR = Path(__file__).resolve().parent.parent / "key"
 
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(prog="dalms", description="DALMS command line interface")
+    parser.add_argument("--llm", action="store_true", help="configure the LLM provider")
     parser.add_argument("--url", default="", help="LMS login URL")
     parser.add_argument("--module", action="append", default=[], help="PDF context module")
     parser.add_argument("--attempt", type=int, default=1, help="attempts per quiz")
@@ -24,6 +26,8 @@ def build_parser() -> argparse.ArgumentParser:
 
 def main(argv: list[str] | None = None) -> int:
     args = build_parser().parse_args(argv)
+    if args.llm:
+        return configure_llm(KEY_DIR / "LLM.json")
     if not args.url:
         print("--url is required", file=sys.stderr)
         return 2

@@ -102,7 +102,7 @@ def test_cli_cancel_terminates_the_run(tmp_path: Path, monkeypatch: pytest.Monke
 
     assert exit_code == 0
     output = capsys.readouterr().out
-    assert "Run cancelled" in output
+    assert "Program terminated." in output
     assert output.count("My courses") == 1
     assert "Run confirmed" not in output
 

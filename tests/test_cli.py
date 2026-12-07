@@ -1,3 +1,4 @@
+import json
 from pathlib import Path
 
 import pytest
@@ -8,7 +9,17 @@ FIXTURES = Path(__file__).parent / "fixtures"
 
 
 def write_keys(tmp_path: Path, username: str, password: str) -> None:
-    (tmp_path / "LLM.json").write_text('{"key": "test-key"}', encoding="utf-8")
+    (tmp_path / "LLM.json").write_text(
+        json.dumps(
+            {
+                "key": "test-key",
+                "provider": "groq",
+                "model": "qwen/qwen3.8-27b",
+                "base_url": "https://api.groq.com/openai/v1",
+            }
+        ),
+        encoding="utf-8",
+    )
     (tmp_path / "creds.json").write_text(
         f'{{"username": "{username}", "password": "{password}"}}', encoding="utf-8"
     )

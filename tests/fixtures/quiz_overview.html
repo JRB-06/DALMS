@@ -1,0 +1,17 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="utf-8"><title>Quiz Overview</title></head>
+<body>
+<h1>Quiz Overview</h1>
+<div class="quizinfo"><p>Attempts allowed: 5</p></div>
+<form id="startform">
+  <button type="submit">Attempt quiz</button>
+</form>
+<script>
+document.getElementById("startform").addEventListener("submit", function (event) {
+  event.preventDefault();
+  window.location = "attempt_form.html";
+});
+</script>
+</body>
+</html>

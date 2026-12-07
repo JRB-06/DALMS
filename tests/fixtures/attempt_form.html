@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="utf-8"><title>Attempt</title></head>
+<body>
+<div class="que multichoice">
+  <div class="qtext"><p>Capital of France?</p></div>
+  <div class="answer">
+    <div><input type="radio" name="q1"><div data-region="answer-label">Paris</div></div>
+    <div><input type="radio" name="q1"><div data-region="answer-label">Rome</div></div>
+  </div>
+</div>
+<div class="que shortanswer">
+  <div class="qtext"><p>2+2 =</p></div>
+  <div class="ablock"><input type="text" name="q2"></div>
+</div>
+<div class="que gapselect">
+  <div class="qtext"><p>A <select><option></option><option>cat</option><option>dog</option></select> barks.</p></div>
+</div>
+<div class="que match">
+  <div class="qtext"><p>Match them.</p></div>
+  <table class="answer">
+    <tr><td>One</td><td><select><option></option><option>1</option><option>2</option></select></td></tr>
+    <tr><td>Two</td><td><select><option></option><option>1</option><option>2</option></select></td></tr>
+  </table>
+</div>
+<form id="attemptform"><button type="submit">Finish attempt...</button></form>
+<script>
+document.getElementById("attemptform").addEventListener("submit", function (event) {
+  event.preventDefault();
+  window.location = "submitted.html";
+});
+</script>
+</body>
+</html>

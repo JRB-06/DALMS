@@ -3,11 +3,13 @@ import sys
 from pathlib import Path
 from urllib.parse import urljoin
 
+from dalms.attempts import run_quiz
 from dalms.auth import ConnectivityError, LoginError, authenticate
 from dalms.config import ConfigError, build_config
 from dalms.modules import ModuleError
 from dalms.courses import CourseSelectionError, list_courses, open_course_list, select_course
 from dalms.keys import load_keys
+from dalms.llm import LLMError, load_llm_config
 from dalms.llm_config import configure_llm
 from dalms.quizzes import QuizSelectionError, list_quizzes, select_quizzes
 
@@ -53,17 +55,30 @@ def main(argv: list[str] | None = None) -> int:
             print(f"Auto-submit: {'on' if config.auto_submit else 'off'}")
             if config.module_text:
                 print(f"Context modules: {len(config.module_text)} characters loaded")
-        answer = input("Confirm run? [y/N]: ").strip().lower()
-        if answer not in ("y", "yes"):
-            print("Program terminated.")
+            answer = input("Confirm run? [y/N]: ").strip().lower()
+            if answer not in ("y", "yes"):
+                print("Program terminated.")
+                return 0
+            print("Run confirmed; starting P-05.")
+            llm_config = load_llm_config(KEY_DIR / "LLM.json")
+            for quiz in chosen:
+                result = run_quiz(
+                    session.page,
+                    quiz,
+                    llm_config,
+                    config.module_text,
+                    attempts=config.attempts,
+                    auto_submit=config.auto_submit,
+                )
+                print(f"{quiz.name}: answered {result.answered}, skipped {result.skipped}")
             return 0
-        print("Run confirmed;  Executing automation.")
         return 0
     except (
         ConnectivityError,
         LoginError,
         CourseSelectionError,
         ConfigError,
+        LLMError,
         ModuleError,
         QuizSelectionError,
         FileNotFoundError,

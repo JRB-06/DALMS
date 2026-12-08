@@ -1,0 +1,23 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="utf-8"><title>Quiz page 1</title></head>
+<body>
+<form id="responseform">
+  <div class="que multichoice">
+    <div class="qtext"><p>Capital of France?</p></div>
+    <div class="answer">
+      <div><input type="radio" name="q1"><div data-region="answer-label">Paris</div></div>
+      <div><input type="radio" name="q1"><div data-region="answer-label">Rome</div></div>
+    </div>
+  </div>
+  <input type="submit" value="Next page" id="hidden-next" style="display:none">
+  <input type="submit" value="Next page" id="mod_quiz-next-nav">
+</form>
+<script>
+document.getElementById("responseform").addEventListener("submit", function (event) {
+  event.preventDefault();
+  window.location = "paged_page2.html";
+});
+</script>
+</body>
+</html>

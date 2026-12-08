@@ -85,7 +85,28 @@ def test_fill_answer_ignores_unmatched_options() -> None:
     assert selected[-1] == "2"
 
 
-def test_read_questions_detects_option_images_and_match_rows() -> None:
+def test_paged_pages_expose_next_and_finish_controls() -> None:
+    paged = ROOT / "docs/DALMS Training/PAGED training"
+    session = start_session()
+    try:
+        session.page.goto(
+            (paged / "Prelim Quiz 1 (page 1 of 10).html").resolve().as_uri(),
+            wait_until="domcontentloaded",
+        )
+        first = read_questions(session.page)
+        has_next = session.page.locator('input[type="submit"][value="Next page"]').count()
+        session.page.goto(
+            (paged / "Prelim Quiz 1 (page 10 of 10).html").resolve().as_uri(),
+            wait_until="domcontentloaded",
+        )
+        finish = session.page.locator('input[type="submit"][value*="Finish attempt"]').count()
+    finally:
+        session.close()
+
+    assert len(first) == 1
+    assert first[0].type == "multichoice"
+    assert has_next == 1
+    assert finish == 1
     mock = Path(__file__).parent / "fixtures/mock_attempt.html"
     session = start_session()
     try:

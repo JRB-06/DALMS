@@ -70,7 +70,10 @@ def main(argv: list[str] | None = None) -> int:
                     attempts=config.attempts,
                     auto_submit=config.auto_submit,
                 )
-                print(f"{quiz.name}: answered {result.answered}, skipped {result.skipped}")
+                print(
+                    f"{quiz.name}: answered {result.answered}, skipped {result.skipped}, "
+                    f"submitted {result.submitted}, score {result.score}"
+                )
             return 0
         return 0
     except (

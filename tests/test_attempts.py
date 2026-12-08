@@ -17,6 +17,7 @@ FIXTURE = Path(__file__).parent / "fixtures/attempt_page.html"
 
 def test_run_quiz_starts_an_attempt_from_the_overview_page(tmp_path: Path, monkeypatch) -> None:
     db = tmp_path / "answers.db"
+    monkeypatch.setattr(attempts, "question_delay", lambda _: 0)
     with sqlite3.connect(db) as connection:
         connection.execute(
             "CREATE TABLE answers (stem_key TEXT PRIMARY KEY, stem TEXT, answer_json TEXT)"
@@ -24,6 +25,69 @@ def test_run_quiz_starts_an_attempt_from_the_overview_page(tmp_path: Path, monke
     config = LLMConfig(key="k", provider="groq", model="m", base_url="http://example.test/v1")
     monkeypatch.setattr(resolver, "ask", lambda *args, **kwargs: "")
     quiz = Quiz("Overview", (FIXTURES / "quiz_overview.html").resolve().as_uri(), 1)
+    session = start_session()
+    try:
+        result = run_quiz(session.page, quiz, config, "", db_path=db)
+    finally:
+        session.close()
+
+    assert result.skipped == 4
+
+
+def test_run_quiz_answers_every_page_before_submitting(tmp_path: Path, monkeypatch) -> None:
+    db = tmp_path / "answers.db"
+    monkeypatch.setattr(attempts, "question_delay", lambda _: 0)
+    with sqlite3.connect(db) as connection:
+        connection.execute(
+            "CREATE TABLE answers (stem_key TEXT PRIMARY KEY, stem TEXT, answer_json TEXT)"
+        )
+    config = LLMConfig(key="k", provider="groq", model="m", base_url="http://example.test/v1")
+
+    def fake_ask(text: str, *args, **kwargs) -> str:
+        return "Paris" if "Capital" in text else "4"
+
+    monkeypatch.setattr(resolver, "ask", fake_ask)
+    quiz = Quiz("Paged", (FIXTURES / "paged_page1.html").resolve().as_uri(), 1)
+    session = start_session()
+    try:
+        result = run_quiz(session.page, quiz, config, "", db_path=db)
+    finally:
+        session.close()
+
+    assert result.answered == 2
+    assert result.skipped == 0
+    assert result.submitted is True
+
+
+def test_run_quiz_starts_from_an_input_style_attempt_button(tmp_path: Path, monkeypatch) -> None:
+    db = tmp_path / "answers.db"
+    monkeypatch.setattr(attempts, "question_delay", lambda _: 0)
+    with sqlite3.connect(db) as connection:
+        connection.execute(
+            "CREATE TABLE answers (stem_key TEXT PRIMARY KEY, stem TEXT, answer_json TEXT)"
+        )
+    config = LLMConfig(key="k", provider="groq", model="m", base_url="http://example.test/v1")
+    monkeypatch.setattr(resolver, "ask", lambda *args, **kwargs: "")
+    quiz = Quiz("Overview", (FIXTURES / "quiz_overview_input.html").resolve().as_uri(), 1)
+    session = start_session()
+    try:
+        result = run_quiz(session.page, quiz, config, "", db_path=db)
+    finally:
+        session.close()
+
+    assert result.skipped == 4
+
+
+def test_run_quiz_falls_back_to_direct_form_submit(tmp_path: Path, monkeypatch) -> None:
+    db = tmp_path / "answers.db"
+    monkeypatch.setattr(attempts, "question_delay", lambda _: 0)
+    with sqlite3.connect(db) as connection:
+        connection.execute(
+            "CREATE TABLE answers (stem_key TEXT PRIMARY KEY, stem TEXT, answer_json TEXT)"
+        )
+    config = LLMConfig(key="k", provider="groq", model="m", base_url="http://example.test/v1")
+    monkeypatch.setattr(resolver, "ask", lambda *args, **kwargs: "")
+    quiz = Quiz("Overview", (FIXTURES / "quiz_overview_swallowed.html").resolve().as_uri(), 1)
     session = start_session()
     try:
         result = run_quiz(session.page, quiz, config, "", db_path=db)
@@ -97,14 +161,78 @@ def test_finish_quiz_submits_when_auto_submit_is_on() -> None:
     try:
         session.page.goto(FIXTURE.resolve().as_uri())
         submitted = finish_quiz(session.page, auto_submit=True)
+        title = session.page.title()
     finally:
         session.close()
 
     assert submitted is True
+    assert title == "Submitted"
+
+
+def test_finish_quiz_submits_all_and_finish_on_summary() -> None:
+    session = start_session()
+    try:
+        session.page.goto((FIXTURES / "attempt_form.html").resolve().as_uri(), wait_until="domcontentloaded")
+        submitted = finish_quiz(session.page, auto_submit=True)
+        title = session.page.title()
+    finally:
+        session.close()
+
+    assert submitted is True
+    assert title == "Submitted"
+
+
+def test_finish_quiz_falls_back_to_direct_summary_submit() -> None:
+    session = start_session()
+    try:
+        session.page.goto(
+            (FIXTURES / "attempt_summary_swallowed.html").resolve().as_uri(),
+            wait_until="domcontentloaded",
+        )
+        submitted = finish_quiz(session.page, auto_submit=True)
+        title = session.page.title()
+    finally:
+        session.close()
+
+    assert submitted is True
+    assert title == "Submitted"
+
+
+def test_finish_quiz_accepts_the_confirm_dialog() -> None:
+    session = start_session()
+    try:
+        session.page.goto(
+            (FIXTURES / "attempt_summary_confirm.html").resolve().as_uri(),
+            wait_until="domcontentloaded",
+        )
+        submitted = finish_quiz(session.page, auto_submit=True)
+        title = session.page.title()
+    finally:
+        session.close()
+
+    assert submitted is True
+    assert title == "Submitted"
+
+
+def test_remaining_seconds_uses_the_quiz_timer() -> None:
+    session = start_session()
+    try:
+        session.page.set_content('<span id="quiz-time-left">0:45:00</span>')
+        long_time = attempts.remaining_seconds(session.page)
+        session.page.set_content('<span id="quiz-time-left">0:00:30</span>')
+        short_time = attempts.remaining_seconds(session.page)
+    finally:
+        session.close()
+
+    assert long_time == 2700
+    assert short_time == 30
+    assert attempts.question_delay(long_time) == 4
+    assert attempts.question_delay(short_time) == 0
 
 
 def test_run_quiz_fills_questions_and_reports_the_score(tmp_path: Path, monkeypatch) -> None:
     db = tmp_path / "answers.db"
+    monkeypatch.setattr(attempts, "question_delay", lambda _: 0)
     with sqlite3.connect(db) as connection:
         connection.execute(
             "CREATE TABLE answers (stem_key TEXT PRIMARY KEY, stem TEXT, answer_json TEXT)"
@@ -137,6 +265,7 @@ def test_run_quiz_fills_questions_and_reports_the_score(tmp_path: Path, monkeypa
 
 def test_run_quiz_skips_unanswered_items(tmp_path: Path, monkeypatch) -> None:
     db = tmp_path / "answers.db"
+    monkeypatch.setattr(attempts, "question_delay", lambda _: 0)
     with sqlite3.connect(db) as connection:
         connection.execute(
             "CREATE TABLE answers (stem_key TEXT PRIMARY KEY, stem TEXT, answer_json TEXT)"

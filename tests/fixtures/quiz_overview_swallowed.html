@@ -1,0 +1,16 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="utf-8"><title>Quiz Overview</title></head>
+<body>
+<h1>Quiz Overview</h1>
+<form id="startform" action="startattempt.html" method="get">
+  <input type="hidden" name="cmid" value="1">
+  <button type="submit">Attempt quiz</button>
+</form>
+<script>
+document.getElementById("startform").addEventListener("submit", function (event) {
+  event.preventDefault();
+});
+</script>
+</body>
+</html>

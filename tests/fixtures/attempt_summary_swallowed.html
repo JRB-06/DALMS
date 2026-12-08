@@ -1,0 +1,15 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="utf-8"><title>Attempt summary</title></head>
+<body>
+<h1>Attempt summary</h1>
+<form id="summaryform" action="submitted.html" method="GET">
+  <button type="submit" id="submit-all">Submit all and finish</button>
+</form>
+<script>
+document.getElementById("summaryform").addEventListener("submit", function (event) {
+  event.preventDefault();
+});
+</script>
+</body>
+</html>

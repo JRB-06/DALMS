@@ -31,7 +31,15 @@ stops DALMS — nothing is submitted to or changed on the AMA LMS website.
 5.  **`P-05 Question scraping and answering`**  
   displays the status of the run (which item it is currently on, which tier it's currently at on the item, which quiz it's currently working on)
 6.  **`P-06 Overview`**  
-  Displays information regarding the run
+  harvest and display info from LMS with variable as follows:
+      Started on [date and time],  
+      State	[finished || in progress]   
+      Completed [date and time]  
+      Time taken	[time]  
+      Marks	["score/total items"]  4/10 
+      Grade	[(score/total items) * 100 "/ 100"]   40.00/100.00
+      (No value: "?")
+  overview is automatically displayed each quiz run (overview must be labeled according to which quiz it is), unless auto-submit is off 
 
 
 ## Error cases
@@ -88,4 +96,5 @@ stops DALMS — nothing is submitted to or changed on the AMA LMS website.
 ### P-06 Overview
 
 - overview cannot be displayed / run summary data missing
+
 

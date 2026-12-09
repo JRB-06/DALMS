@@ -7,6 +7,7 @@ from dalms.attempts import run_quiz
 from dalms.auth import ConnectivityError, LoginError, authenticate
 from dalms.config import ConfigError, build_config
 from dalms.modules import ModuleError
+from dalms.overview import format_overview, read_overview
 from dalms.courses import CourseSelectionError, list_courses, open_course_list, select_course
 from dalms.keys import load_keys
 from dalms.llm import LLMError, load_llm_config
@@ -59,7 +60,7 @@ def main(argv: list[str] | None = None) -> int:
             if answer not in ("y", "yes"):
                 print("Program terminated.")
                 return 0
-            print("Run confirmed; starting P-05.")
+            print("Run confirmed; Executing.")
             llm_config = load_llm_config(KEY_DIR / "LLM.json")
             for quiz in chosen:
                 result = run_quiz(
@@ -70,7 +71,13 @@ def main(argv: list[str] | None = None) -> int:
                     attempts=config.attempts,
                     auto_submit=config.auto_submit,
                 )
+                if config.auto_submit:
+                    overview = read_overview(
+                        session.page, quiz.name, submitted=result.submitted
+                    )
+                    print(format_overview(overview))
                 print(
+                    f"===============================\n"
                     f"{quiz.name}: answered {result.answered}, skipped {result.skipped}, "
                     f"submitted {result.submitted}, score {result.score}"
                 )

@@ -118,6 +118,30 @@ def test_cli_cancel_terminates_the_run(tmp_path: Path, monkeypatch: pytest.Monke
     assert "Run confirmed" not in output
 
 
+def test_cli_prints_overview_after_an_auto_submitted_quiz(tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]) -> None:
+    write_keys(tmp_path, "test-user", "test-pass")
+    monkeypatch.setattr(cli, "KEY_DIR", tmp_path)
+    answers = iter(["1", "2", "y"])
+    monkeypatch.setattr("builtins.input", lambda _: next(answers))
+
+    exit_code = cli.main(["--url", (FIXTURES / "login.html").as_uri(), "--auto"])
+
+    assert exit_code == 0
+    assert "Quiz Two - Overview" in capsys.readouterr().out
+
+
+def test_cli_skips_overview_when_auto_submit_is_off(tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]) -> None:
+    write_keys(tmp_path, "test-user", "test-pass")
+    monkeypatch.setattr(cli, "KEY_DIR", tmp_path)
+    answers = iter(["1", "2", "y"])
+    monkeypatch.setattr("builtins.input", lambda _: next(answers))
+
+    exit_code = cli.main(["--url", (FIXTURES / "login.html").as_uri()])
+
+    assert exit_code == 0
+    assert "Overview" not in capsys.readouterr().out
+
+
 def test_cli_requires_the_url_flag(capsys: pytest.CaptureFixture[str]) -> None:
     exit_code = cli.main([])
 

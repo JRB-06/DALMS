@@ -72,7 +72,7 @@ The system will be built and tested phase by phase and will not proceed to the n
 ### Phase 8: Implement P-06  Overview
 &emsp;**Success Criteria**    
 - displays the run overview accurately and easy-to-read
-- includes the ability to terminate the program
+- skip overview if auto-submit was toggled off
 
 
 

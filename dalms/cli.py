@@ -77,7 +77,7 @@ def main(argv: list[str] | None = None) -> int:
                     )
                     print(format_overview(overview))
                 print(
-                    f"===============================\n"
+                    f"+++++++++++++++++++++++++++++++++++++++++++++\n"
                     f"{quiz.name}: answered {result.answered}, skipped {result.skipped}, "
                     f"submitted {result.submitted}, score {result.score}"
                 )

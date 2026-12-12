@@ -36,6 +36,7 @@ Base-url: [Can be auto-filled (press **enter** if available), if auto-fill is no
 ## Run
 
 Open DALMS.bat    
+Note: Windows may warn about an unknown publisher because the script isn't code-signed.
 
 Opening and login to LMS:  
 > DALMS --url"link-to-LMS"  

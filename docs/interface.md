@@ -2,7 +2,7 @@
 
 > **Status:** Draft 
 > **Owner:** Reiko
-> **Updated:** 2026-11-30
+> **Updated:** 2026-12-12
 
 
 
@@ -29,7 +29,7 @@ stops DALMS — nothing is submitted to or changed on the AMA LMS website.
   --auto
   after user selects the quiz the system displays the parameters and a confirmation dialog where the user can confirm or cancel the run. Cancelling terminates the program; confirming lets the system execute P-05
 5.  **`P-05 Question scraping and answering`**  
-  displays the status of the run (which item it is currently on, which tier it's currently at on the item, which quiz it's currently working on)
+  displays the status of the run (which item it is currently on, which tier it's currently at on the item, which quiz it's currently working on); while waiting out an error, the wait is shown instead
 6.  **`P-06 Overview`**  
   harvest and display info from LMS with variable as follows:
       Started on [date and time],  
@@ -39,21 +39,26 @@ stops DALMS — nothing is submitted to or changed on the AMA LMS website.
       Marks	["score/total items"]  4/10 
       Grade	[(score/total items) * 100 "/ 100"]   40.00/100.00
       (No value: "?")
-  overview is automatically displayed each quiz run (overview must be labeled according to which quiz it is), unless auto-submit is off 
+  overview is automatically displayed each quiz run (overview must be labeled according to which quiz it is), unless auto-submit is off or the quiz was skipped unsubmitted
+
+## LLM configuration
+
+- `--llm` sets up the primary configuration: provider, model, API key and base URL.
+- `--llm add` adds a fallback configuration. It only runs when a primary configuration exists; otherwise it throws an error. The first configuration is the main LLM, and the others are used when it fails to provide an answer. 
 
 
 ## Error cases
 
 ### Global
 
-- Internet connection error - no connection/timeout  
+- Internet connection error - no connection/timeout: before login, error and exit; during P-05, wait for the network and skip the quiz unsubmitted after 5 min  
 - syntax error - invalid syntax  
-- LLM error - cannot communicate with LLM, no LLM API connected
+- LLM error - cannot communicate with LLM, no LLM API connected; during P-05 the tier is retried while waiting for the network instead of being skipped
 - a second instance is already running (only one run at a time)
 - Playwright browser missing or fails to launch
 - SQLite database file missing, locked, or corrupt
 - database preflight failed → P-05 does not start
-- a failed step is retried until it works; the run otherwise continues
+- a failed step in P-05 is retried while waiting for recovery; if the wait exceeds its ceiling, the quiz is skipped unsubmitted and the run continues
 - credentials or keys about to be written to logs/database — abort
 - attempt time limit exceeded mid-run
 
@@ -92,6 +97,10 @@ stops DALMS — nothing is submitted to or changed on the AMA LMS website.
 - LLM rate-limited or timed out mid-run
 - submission rejected / auto-submit failed
 - every tier failed - item skipped (reported in overview, not fatal)
+- network error mid-run - wait for the network, then reload and retry; skip the quiz unsubmitted after 5 min
+- LMS unreachable or page not fully loaded - wait and reload before reading questions; skip the quiz unsubmitted after 10 min
+- other P-05 error - pause until resolved; skip the quiz unsubmitted after 10 min
+- quiz skipped on timeout - never submitted, even with `--auto`; the run moves to the next quiz
 
 ### P-06 Overview
 

@@ -2,7 +2,7 @@
 
 > **Status:** Draft 
 > **Owner:** Reiko 
-> **Updated:** 2026-11-30
+> **Updated:** 2026-12-12
 
 ## Overview
 
@@ -17,6 +17,8 @@ A system built in python that runs a chromium session for every run to directly 
   fed into an LLM which supplies an answer.
 - **LLM:** API based input before setup; vision-capable model (Groq
   `qwen/qwen3.8-27b`) receives question text plus images from the stem/options.
+  Two or more configurations may be stored: the first is the primary LLM, the
+  rest answer when it fails to provide an answer.
 - **Output:** terminal overview only. Optionally show API token information
   when the user prompts for it.
 - **Question types:** per-type adapters read and fill questions. The same
@@ -43,7 +45,13 @@ A system built in python that runs a chromium session for every run to directly 
   → displays the parameters before starting the attempt
 ### P-05.  Question Scraping and submitting an answer
   Scrapes the questions from the website elements and figure out which type of question and answer the item requires. The first tier sends the question together with the extracted module text to the **user** given LLM API, which supplies an answer using that context; if no modules were given, this tier is skipped and the question runs through the second tier (database). The questions are matched through the database, if a match hits then it supplies the answer, if not then it is skipped and the question runs through the third tier, where the same **user** provided LLM answers without any module context. if every tier fails to provide an answer, the item is skipped.  
-  → submits the attempt 
+  Tier 3 includes the multiple-choice options in the prompt and selects the
+  answer from them. Network and LMS errors during P-05 pause the run: wait for
+  the network or page to recover, then reload the page and retry the failed
+  step. If an error is still unresolved after 5 minutes (network) or 10 minutes
+  (LMS or any other P-05 error), that quiz is skipped unsubmitted — even with
+  auto-submit on — and the run continues with the next quiz in the queue.
+  → submits the attempt (unless the quiz was skipped unsubmitted) 
 ### P-06.  Overview
   display information regarding the attempts during the run, including the
   number answered, the number skipped, and which tier supplied each answer  
@@ -54,7 +62,7 @@ A system built in python that runs a chromium session for every run to directly 
 
 - **Setup:** Python + Playwright setup. `creds.json` is included in the release but must be filled by the user; the LLM key is supplied before setup. Keep credentials and keys out of the database and logs.
 - **Run:** `cmd` entry point in release 1; one Chromium session per run; cannot run two instances at the same time. Typing `quit` at any pipeline prompt terminates DALMS immediately without submitting to or changing anything on the AMA site. Ctrl+P pauses the pipeline even during P-05 and opens a prompt where `quit` ends the run and any other input resumes.
-- **State:** SQLite via the standard library, one local file, no server. If a step fails, only that step is retried until it works; the run otherwise continues. As a preflight, P-05 does not start until the database has been checked to be working.
+- **State:** SQLite via the standard library, one local file, no server. If a step fails during P-05, the failed step is retried while waiting for recovery; if the wait exceeds its ceiling, that quiz is skipped unsubmitted and the run otherwise continues. As a preflight, P-05 does not start until the database has been checked to be working.
 - **Output:** terminal overview only; optionally show API token information when the user prompts for it.
 
 ## Decisions & risks
@@ -64,10 +72,12 @@ A system built in python that runs a chromium session for every run to directly 
 - **Question identity:** the normalised question stem. Reordered options do not
   make a new question.
 - **Review timing:** read in the same session immediately after submission.
-- **Wrong options:** not excluded from the LLM prompt in v1. A question with a
-  rejected guess goes to the LLM afresh.
+- **Wrong options:** not excluded from the LLM prompt in v1. In v1.1.0 tier 3
+  includes the multiple-choice options and selects the answer from them; a
+  question with a rejected guess goes to the LLM afresh.
 - **Connectivity:** a short preflight request to the AMA site; no connection,
-  no login prompt.
+  no login prompt. Inside P-05 a network error is waited out instead of ending
+  the run; the queue moves on only when the 5-minute network ceiling expires.
 - **Attempts and score:** both read from the LMS page elements — available
   attempts are displayed in P-04, and the score after submission decides
   whether P-05 re-attempts (skipped at 100%).

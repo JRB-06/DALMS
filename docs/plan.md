@@ -76,3 +76,20 @@ The system will be built and tested phase by phase and will not proceed to the n
 
 
 
+## Implementation plan v1.1.0
+New features and major bug fixes. Phase by phase and will not proceed to the next until the success criteria is satisfied
+  
+## Phase 1. Uncaught Exception Bugs
+&emsp;**Success Criteria**    
+- Network errors fixes 
+- LMS timeout errors fixes
+- No uncaught exceptions
+
+## Phase 2. Updated Multi-choice adapter
+&emsp;**Success Criteria**    
+- Tier 3 LLM now includes the choices as part of the prompt
+
+## Phase 3. LLM configuration update
+- Can now support 2 or more LLM configurations
+
+

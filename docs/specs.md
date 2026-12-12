@@ -2,7 +2,7 @@
 
 > **Status:** Draft 
 > **Owner:** Reiko
-> **Last updated:** 2026-11-30
+> **Last updated:** 2026-12-12
 
 ## 1. Intent
 
@@ -16,7 +16,8 @@ done without sitting through them by hand.
 - display available courses and the quizzes contained in each in the user's LMS account which users can select and pick which quizzes should DALMS run
 - manipulate the website elements to automatically answer the question
 - Answer each question through three tiers in order: LLM with the context
-  modules, database, then LLM alone.
+  modules, database, then LLM alone; tier 3 includes the multiple-choice
+  options in the prompt and selects the answer from them.
 - Handle AMA's question types: multiple choice, true/false, fill in the blank,
   identification, dropdown, and drag-and-drop fill-in with correct answers.
   Adding a new type should mean adding one adapter, not changing the resolver.
@@ -25,6 +26,11 @@ done without sitting through them by hand.
 - Return a short overview in the terminal.
 - Check for an internet connection before the user is asked to log in.
 - Easy to navigate terminal-based UI
+- Keep P-05 alive through network and LMS errors: wait for recovery, retry the
+  failed step, and skip only the affected quiz unsubmitted when the wait
+  exceeds its ceiling.
+- Support two or more LLM configurations: the first is primary, the rest are
+  fallbacks.
 
 
 
@@ -58,6 +64,22 @@ done without sitting through them by hand.
       AMA LMS website.
 - [ ] **Pause:** Ctrl+P at any point, including during P-05, opens a prompt
       that accepts `quit` to end the run or any other input to resume.
+- [ ] **P-05 network error:** a network failure during P-05 waits for the
+      network instead of ending the run and does not skip the answer tier; when
+      the wait passes 5 min the quiz is skipped unsubmitted even with auto-submit on.
+- [ ] **P-05 LMS timeout:** an unreachable LMS or a page that has not finished
+      loading is waited out and reloaded before questions are read; when the
+      wait passes 10 min the quiz is skipped unsubmitted and the next quiz
+      proceeds.
+- [ ] **P-05 no fatal errors:** any other unresolved P-05 error pauses the run
+      until resolved; after 10 min the quiz is skipped unsubmitted and the run
+      continues.
+- [ ] **Tier-3 choices:** tier 3 includes the multiple-choice options in the
+      prompt and the answer chosen is one of them.
+- [ ] **LLM fallback:** with two or more configurations, the first is used
+      first and the others answer when it fails.
+- [ ] **LLM add guard:** `--llm add` with no existing base configuration throws
+      an error.
 
 ## 5. Constraints & assumptions
 
@@ -72,7 +94,10 @@ done without sitting through them by hand.
 - The tool handles the owner's student credentials. Automating graded
   assessments may breach AMA's terms; the owner has accepted that risk, but
   credentials and keys must still be kept out of the database and logs.
-- Requires an LLM key
+- Requires at least one LLM configuration (key, provider, model, base URL);
+  additional configurations act as fallbacks.
+- The 5- and 10-minute ceilings start only when an error is detected; they do
+  not limit a normal run.
 - The LLM is configured to provide only the answer, without explanations; it
   is vision-capable (Groq `qwen/qwen3.8-27b`) so it can read question images.
 

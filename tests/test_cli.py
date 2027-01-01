@@ -2,8 +2,12 @@ import json
 from pathlib import Path
 
 import pytest
+from playwright.sync_api import Error as PlaywrightError
 
 from dalms import cli
+from dalms.attempts import QuizResult, SubmissionState
+from dalms.quizzes import Quiz
+from dalms.reliability import RecoveryTimeout
 
 FIXTURES = Path(__file__).parent / "fixtures"
 
@@ -140,6 +144,62 @@ def test_cli_skips_overview_when_auto_submit_is_off(tmp_path: Path, monkeypatch:
 
     assert exit_code == 0
     assert "Overview" not in capsys.readouterr().out
+
+
+def test_cli_continues_after_a_quiz_hits_a_recovery_timeout(tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]) -> None:
+    write_keys(tmp_path, "test-user", "test-pass")
+    monkeypatch.setattr(cli, "KEY_DIR", tmp_path)
+    answers = iter(["1", "all", "y"])
+    monkeypatch.setattr("builtins.input", lambda _: next(answers))
+    monkeypatch.setattr(
+        cli,
+        "list_quizzes",
+        lambda page: [Quiz("First", "first.html", 1), Quiz("Second", "second.html", 1)],
+    )
+    runs = []
+
+    def fake_run_quiz(page, quiz, config, module_text, **kwargs) -> QuizResult:
+        runs.append(quiz.name)
+        if len(runs) == 1:
+            raise RecoveryTimeout("network unavailable for 5 min")
+        return QuizResult(answered=1, skipped=0, state=SubmissionState.SUBMITTED, score=100.0)
+
+    monkeypatch.setattr(cli, "run_quiz", fake_run_quiz)
+
+    exit_code = cli.main(["--url", (FIXTURES / "login.html").as_uri(), "--auto"])
+
+    assert exit_code == 0
+    assert len(runs) == 2
+    output = capsys.readouterr().out
+    assert "(skipped: error)" in output
+
+
+def test_cli_reports_skip_even_if_the_overview_page_is_broken(tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]) -> None:
+    write_keys(tmp_path, "test-user", "test-pass")
+    monkeypatch.setattr(cli, "KEY_DIR", tmp_path)
+    answers = iter(["1", "all", "y"])
+    monkeypatch.setattr("builtins.input", lambda _: next(answers))
+    monkeypatch.setattr(
+        cli,
+        "list_quizzes",
+        lambda page: [Quiz("Only", "only.html", 1)],
+    )
+
+    def fake_run_quiz(*args, **kwargs):
+        raise RecoveryTimeout("LMS unreachable")
+
+    def broken_overview(*args, **kwargs):
+        raise PlaywrightError("body unavailable")
+
+    monkeypatch.setattr(cli, "run_quiz", fake_run_quiz)
+    monkeypatch.setattr(cli, "read_overview", broken_overview)
+
+    exit_code = cli.main(["--url", (FIXTURES / "login.html").as_uri(), "--auto"])
+
+    assert exit_code == 0
+    output = capsys.readouterr().out
+    assert "State: (skipped: error)" in output
+    assert "Marks: ?" in output
 
 
 def test_cli_requires_the_url_flag(capsys: pytest.CaptureFixture[str]) -> None:

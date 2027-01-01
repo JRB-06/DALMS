@@ -1,6 +1,7 @@
 import os
 import re
 from dataclasses import dataclass
+from enum import Enum
 from pathlib import Path
 from tempfile import NamedTemporaryFile
 from urllib.parse import urlparse, unquote
@@ -9,9 +10,55 @@ from playwright.sync_api import Page
 
 from dalms.database import DB_PATH
 from dalms.llm import LLMConfig
+from dalms.overview import marks_ratio
 from dalms.questions import fill_answer, read_questions
 from dalms.quizzes import Quiz
+from dalms.reliability import LMS_TIMEOUT, RecoveryTimeout, page_ready, wait_until
 from dalms.resolver import resolve
+
+
+def _pause(page: Page, seconds: float) -> None:
+    page.wait_for_timeout(int(seconds * 1000))
+
+
+def _goto(page: Page, url: str) -> None:
+    def loaded() -> bool:
+        try:
+            page.goto(url, wait_until="domcontentloaded", timeout=30000)
+            return page.locator("body").count() > 0
+        except PlaywrightError:
+            return False
+
+    wait_until(loaded, LMS_TIMEOUT, sleep=lambda seconds: _pause(page, seconds))
+
+
+def _require_attempt_page(page: Page) -> None:
+    wait_until(
+        lambda: page_ready(page, "attempt"),
+        LMS_TIMEOUT,
+        sleep=lambda seconds: _pause(page, seconds),
+    )
+
+
+def _navigation_ready(page: Page) -> bool:
+    if not page_ready(page, "attempt"):
+        return False
+    if page_ready(page, "paged"):
+        return True
+    return (
+        page.locator(
+            'input[type="submit"][value*="Finish attempt"], button:has-text("Finish attempt")'
+        ).count()
+        > 0
+    )
+
+
+def _require_navigation(page: Page) -> None:
+    wait_until(
+        lambda: _navigation_ready(page),
+        LMS_TIMEOUT,
+        sleep=lambda seconds: _pause(page, seconds),
+    )
 
 
 def remaining_seconds(page: Page) -> int | None:
@@ -42,11 +89,17 @@ def question_delay(remaining: int | None) -> int:
     return 0
 
 
+class SubmissionState(str, Enum):
+    SUBMITTED = "submitted"
+    SKIPPED_AUTO_OFF = "skipped-auto-off"
+    SKIPPED_ERROR = "(skipped: error)"
+
+
 @dataclass
 class QuizResult:
     answered: int
     skipped: int
-    submitted: bool
+    state: SubmissionState
     score: float | None
 
 
@@ -72,14 +125,17 @@ def _image_paths(page: Page, urls: list[str]) -> list[Path]:
 
 
 def read_score(page: Page) -> float | None:
-    match = re.search(r"(\d+(?:\.\d+)?)\s*/\s*\d+(?:\.\d+)?", page.locator("body").inner_text())
-    return float(match.group(1)) if match else None
+    text = page.locator("body").inner_text()
+    ratio = marks_ratio(text)
+    if os.environ.get("DALMS_DEBUG"):
+        print(f"[score] url={page.url!r} match={ascii(ratio)} body_head={ascii(text[:120])}")
+    return float(ratio.split("/")[0]) if ratio else None
 
 
 def run_quiz(
     page: Page,
     quiz: Quiz,
-    config: LLMConfig,
+    config: LLMConfig | list[LLMConfig],
     module_text: str,
     attempts: int = 1,
     auto_submit: bool = True,
@@ -87,10 +143,11 @@ def run_quiz(
 ) -> QuizResult:
     total_answered = 0
     total_skipped = 0
-    submitted = False
+    state = SubmissionState.SKIPPED_AUTO_OFF if not auto_submit else SubmissionState.SKIPPED_ERROR
     score = None
     for attempt in range(max(attempts, 1)):
-        page.goto(quiz.url)
+        _goto(page, quiz.url)
+        started = False
         if os.environ.get("DALMS_DEBUG"):
             print(
                 f"[quiz:page] view url={page.url!r} title={page.title()!r} "
@@ -100,6 +157,7 @@ def run_quiz(
         if page.locator("div.que").count() == 0:
             button = page.get_by_role("button", name="Attempt quiz")
             if button.count():
+                started = True
                 if os.environ.get("DALMS_DEBUG"):
                     markup = button.first.evaluate("(el) => el.outerHTML")[:500]
                     form = button.first.evaluate(
@@ -134,6 +192,7 @@ def run_quiz(
         if page.locator("div.que").count() == 0:
             start = page.get_by_role("button", name="Start attempt")
             if start.count():
+                started = True
                 start.first.click()
                 try:
                     page.wait_for_selector("div.que", timeout=10000)
@@ -148,16 +207,36 @@ def run_quiz(
                 f"[quiz:page] attempt url={page.url!r} title={page.title()!r} "
                 f"que={page.locator('div.que').count()} controls={ascii(controls[:12])}"
             )
+        if started:
+            _require_attempt_page(page)
+            _require_navigation(page)
         answered = skipped = 0
         for page_number in range(50):
             delay = question_delay(remaining_seconds(page))
-            for question in read_questions(page):
+            try:
+                questions = read_questions(page)
+            except PlaywrightError:
+                _require_attempt_page(page)
+                try:
+                    questions = read_questions(page)
+                except PlaywrightError as error:
+                    raise RecoveryTimeout("attempt page did not recover") from error
+            for question in questions:
                 if delay:
                     page.wait_for_timeout(delay * 1000)
-                answer = resolve(
-                    question, module_text, config, db_path, images=_image_paths(page, question.images)
-                )
-                if answer and fill_answer(question, answer):
+                try:
+                    answer = resolve(
+                        question,
+                        module_text,
+                        config,
+                        db_path,
+                        images=_image_paths(page, question.images),
+                    )
+                    filled = bool(answer) and fill_answer(question, answer)
+                except PlaywrightError:
+                    _require_attempt_page(page)
+                    answer, filled = None, False
+                if filled:
                     answered += 1
                 else:
                     if os.environ.get("DALMS_DEBUG"):
@@ -172,13 +251,15 @@ def run_quiz(
                 break
             next_page.first.click()
             page.wait_for_load_state("domcontentloaded")
+            _require_navigation(page)
         total_answered, total_skipped = answered, skipped
         if auto_submit:
-            submitted = finish_quiz(page, True)
+            if finish_quiz(page, True):
+                state = SubmissionState.SUBMITTED
             score = read_score(page)
         if score == 100.0:
             break
-    return QuizResult(total_answered, total_skipped, submitted, score)
+    return QuizResult(total_answered, total_skipped, state, score)
 
 
 def finish_quiz(page: Page, auto_submit: bool) -> bool:

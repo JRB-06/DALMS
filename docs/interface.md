@@ -30,6 +30,7 @@ stops DALMS — nothing is submitted to or changed on the AMA LMS website.
   after user selects the quiz the system displays the parameters and a confirmation dialog where the user can confirm or cancel the run. Cancelling terminates the program; confirming lets the system execute P-05
 5.  **`P-05 Question scraping and answering`**  
   displays the status of the run (which item it is currently on, which tier it's currently at on the item, which quiz it's currently working on); while waiting out an error, the wait is shown instead
+  tier 3 shows multiple-choice options as `A. 1, B. 2, C. 3` and accepts `B`, `b`, `B.` or `B. 2` as that option
 6.  **`P-06 Overview`**  
   harvest and display info from LMS with variable as follows:
       Started on [date and time],  
@@ -39,12 +40,13 @@ stops DALMS — nothing is submitted to or changed on the AMA LMS website.
       Marks	["score/total items"]  4/10 
       Grade	[(score/total items) * 100 "/ 100"]   40.00/100.00
       (No value: "?")
-  overview is automatically displayed each quiz run (overview must be labeled according to which quiz it is), unless auto-submit is off or the quiz was skipped unsubmitted
+  overview is automatically displayed each quiz run (overview must be labeled according to which quiz it is), unless auto-submit is off 
+   a quiz skipped because of an error is reported with `State: skipped: error` and is left unsubmitted
 
 ## LLM configuration
 
 - `--llm` sets up the primary configuration: provider, model, API key and base URL.
-- `--llm add` adds a fallback configuration. It only runs when a primary configuration exists; otherwise it throws an error. The first configuration is the main LLM, and the others are used when it fails to provide an answer. 
+- `--llm add` adds a fallback configuration. It only runs when a primary configuration exists; otherwise it throws an error. The first configuration is the main LLM, and the others are tried in order when it fails to provide an answer (network timeout, API error, or empty/unmapped answer). Each configuration keeps its own retry budget and 5-minute network wait. 
 
 
 ## Error cases
@@ -100,7 +102,7 @@ stops DALMS — nothing is submitted to or changed on the AMA LMS website.
 - network error mid-run - wait for the network, then reload and retry; skip the quiz unsubmitted after 5 min
 - LMS unreachable or page not fully loaded - wait and reload before reading questions; skip the quiz unsubmitted after 10 min
 - other P-05 error - pause until resolved; skip the quiz unsubmitted after 10 min
-- quiz skipped on timeout - never submitted, even with `--auto`; the run moves to the next quiz
+- quiz skipped on timeout - never submitted, even with `--auto`; marked `skipped: error`; the run moves to the next quiz
 
 ### P-06 Overview
 

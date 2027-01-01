@@ -3,23 +3,30 @@ import sys
 from pathlib import Path
 from urllib.parse import urljoin
 
-from dalms.attempts import run_quiz
+from dalms.attempts import QuizResult, SubmissionState, run_quiz
 from dalms.auth import ConnectivityError, LoginError, authenticate
 from dalms.config import ConfigError, build_config
 from dalms.modules import ModuleError
-from dalms.overview import format_overview, read_overview
+from dalms.overview import Overview, format_overview, read_overview
 from dalms.courses import CourseSelectionError, list_courses, open_course_list, select_course
 from dalms.keys import load_keys
-from dalms.llm import LLMError, load_llm_config
-from dalms.llm_config import configure_llm
+from dalms.llm import LLMError, load_llm_configs
+from dalms.llm_config import configure_llm, configure_llm_add
 from dalms.quizzes import QuizSelectionError, list_quizzes, select_quizzes
+from dalms.reliability import RecoveryTimeout
 
 KEY_DIR = Path(__file__).resolve().parent.parent / "key"
 
 
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(prog="dalms", description="DALMS command line interface")
-    parser.add_argument("--llm", action="store_true", help="configure the LLM provider")
+    parser.add_argument(
+        "--llm",
+        nargs="?",
+        const="base",
+        choices=("base", "add"),
+        help="configure the LLM provider; --llm add adds a fallback",
+    )
     parser.add_argument("--url", default="", help="LMS login URL")
     parser.add_argument("--module", action="append", default=[], help="PDF context module")
     parser.add_argument("--attempt", type=int, default=1, help="attempts per quiz")
@@ -29,8 +36,14 @@ def build_parser() -> argparse.ArgumentParser:
 
 def main(argv: list[str] | None = None) -> int:
     args = build_parser().parse_args(argv)
-    if args.llm:
+    if args.llm == "base":
         return configure_llm(KEY_DIR / "LLM.json")
+    if args.llm == "add":
+        try:
+            return configure_llm_add(KEY_DIR / "LLM.json")
+        except LLMError as error:
+            print(str(error), file=sys.stderr)
+            return 1
     if not args.url:
         print("--url is required", file=sys.stderr)
         return 2
@@ -61,25 +74,38 @@ def main(argv: list[str] | None = None) -> int:
                 print("Program terminated.")
                 return 0
             print("Run confirmed; Executing.")
-            llm_config = load_llm_config(KEY_DIR / "LLM.json")
+            llm_configs = load_llm_configs(KEY_DIR / "LLM.json")
             for quiz in chosen:
-                result = run_quiz(
-                    session.page,
-                    quiz,
-                    llm_config,
-                    config.module_text,
-                    attempts=config.attempts,
-                    auto_submit=config.auto_submit,
-                )
-                if config.auto_submit:
-                    overview = read_overview(
-                        session.page, quiz.name, submitted=result.submitted
+                try:
+                    result = run_quiz(
+                        session.page,
+                        quiz,
+                        llm_configs,
+                        config.module_text,
+                        attempts=config.attempts,
+                        auto_submit=config.auto_submit,
                     )
+                except RecoveryTimeout as error:
+                    print(f"{quiz.name}: (skipped: error) - {error}")
+                    result = QuizResult(0, 0, SubmissionState.SKIPPED_ERROR, None)
+                if config.auto_submit and result.state is not SubmissionState.SKIPPED_AUTO_OFF:
+                    if result.state is SubmissionState.SKIPPED_ERROR:
+                        overview = Overview(
+                            quiz=quiz.name,
+                            started="?",
+                            state=result.state.value,
+                            completed="?",
+                            time_taken="?",
+                            marks="?",
+                            grade="?",
+                        )
+                    else:
+                        overview = read_overview(session.page, quiz.name)
                     print(format_overview(overview))
                 print(
                     f"+++++++++++++++++++++++++++++++++++++++++++++\n"
                     f"{quiz.name}: answered {result.answered}, skipped {result.skipped}, "
-                    f"submitted {result.submitted}, score {result.score}"
+                    f"state {result.state.value}, score {result.score}"
                 )
             return 0
         return 0

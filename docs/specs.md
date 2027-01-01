@@ -58,7 +58,8 @@ done without sitting through them by hand.
 - [ ] **Skip-not-guess:** all tiers fail → item skipped, not guessed, and
       counted in the overview.
 - [ ] **Multi-value:** drag-and-drop with N slots returns a list of N values.
-- [ ] **Overview:** reports answered/skipped counts and terminates cleanly.
+- [ ] **Overview:** reports answered/skipped counts, shows `State: skipped: error`
+      for quizzes abandoned on an error, and terminates cleanly.
 - [ ] **Early exit:** `quit` at any pipeline prompt, or at the Ctrl+P pause
       prompt, ends the run without submitting to or changing anything on the
       AMA LMS website.
@@ -66,16 +67,18 @@ done without sitting through them by hand.
       that accepts `quit` to end the run or any other input to resume.
 - [ ] **P-05 network error:** a network failure during P-05 waits for the
       network instead of ending the run and does not skip the answer tier; when
-      the wait passes 5 min the quiz is skipped unsubmitted even with auto-submit on.
+      the wait passes 5 min the quiz is skipped unsubmitted, marked
+      `(skipped: error)`, even with auto-submit on.
 - [ ] **P-05 LMS timeout:** an unreachable LMS or a page that has not finished
       loading is waited out and reloaded before questions are read; when the
-      wait passes 10 min the quiz is skipped unsubmitted and the next quiz
-      proceeds.
+      wait passes 10 min the quiz is skipped unsubmitted, marked
+      `(skipped: error)`, and the next quiz proceeds.
 - [ ] **P-05 no fatal errors:** any other unresolved P-05 error pauses the run
-      until resolved; after 10 min the quiz is skipped unsubmitted and the run
-      continues.
+      until resolved; after 10 min the quiz is skipped unsubmitted, marked
+      `(skipped: error)`, and the run continues.
 - [ ] **Tier-3 choices:** tier 3 includes the multiple-choice options in the
-      prompt and the answer chosen is one of them.
+      prompt with A/B/C letters; letter replies in any case, with or without
+      the option text, map back to one of those options.
 - [ ] **LLM fallback:** with two or more configurations, the first is used
       first and the others answer when it fails.
 - [ ] **LLM add guard:** `--llm add` with no existing base configuration throws

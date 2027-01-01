@@ -18,7 +18,9 @@ A system built in python that runs a chromium session for every run to directly 
 - **LLM:** API based input before setup; vision-capable model (Groq
   `qwen/qwen3.8-27b`) receives question text plus images from the stem/options.
   Two or more configurations may be stored: the first is the primary LLM, the
-  rest answer when it fails to provide an answer.
+  rest are tried in order when it fails to provide an answer (network timeout,
+  API error, or empty/unmapped reply). Each keeps its own retry budget and
+  5-minute network wait.
 - **Output:** terminal overview only. Optionally show API token information
   when the user prompts for it.
 - **Question types:** per-type adapters read and fill questions. The same
@@ -51,7 +53,7 @@ A system built in python that runs a chromium session for every run to directly 
   step. If an error is still unresolved after 5 minutes (network) or 10 minutes
   (LMS or any other P-05 error), that quiz is skipped unsubmitted — even with
   auto-submit on — and the run continues with the next quiz in the queue.
-  → submits the attempt (unless the quiz was skipped unsubmitted) 
+  → submits the attempt (unless the quiz was skipped with `skipped: error`) 
 ### P-06.  Overview
   display information regarding the attempts during the run, including the
   number answered, the number skipped, and which tier supplied each answer  
@@ -73,8 +75,9 @@ A system built in python that runs a chromium session for every run to directly 
   make a new question.
 - **Review timing:** read in the same session immediately after submission.
 - **Wrong options:** not excluded from the LLM prompt in v1. In v1.1.0 tier 3
-  includes the multiple-choice options and selects the answer from them; a
-  question with a rejected guess goes to the LLM afresh.
+  includes the multiple-choice options as A/B/C and maps the LLM's letter or
+  text reply back to an option; a question with a rejected guess goes to the
+  LLM afresh.
 - **Connectivity:** a short preflight request to the AMA site; no connection,
   no login prompt. Inside P-05 a network error is waited out instead of ending
   the run; the queue moves on only when the 5-minute network ceiling expires.

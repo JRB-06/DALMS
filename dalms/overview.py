@@ -1,3 +1,4 @@
+import os
 import re
 from dataclasses import dataclass
 
@@ -29,6 +30,21 @@ def _value(text: str, label: str) -> str:
     return match.group(1).strip() if match else "?"
 
 
+def marks_ratio(text: str) -> str | None:
+    """Find the earned/total marks in either Moodle review layout."""
+    marks = _value(text, FIELDS["marks"])
+    slash = re.search(r"(\d+(?:\.\d+)?)\s*/\s*(\d+(?:\.\d+)?)", marks)
+    if slash:
+        return f"{slash.group(1)}/{slash.group(2)}"
+    grade = _value(text, FIELDS["grade"])
+    match = re.search(
+        r"(\d+(?:\.\d+)?)\s*(?:/|out of)\s*(\d+(?:\.\d+)?)", grade, re.IGNORECASE
+    )
+    if match:
+        return f"{match.group(1)}/{match.group(2)}"
+    return None
+
+
 def _grade(marks: str) -> str:
     match = re.search(r"(\d+(?:\.\d+)?)\s*/\s*(\d+(?:\.\d+)?)", marks)
     if not match:
@@ -39,22 +55,36 @@ def _grade(marks: str) -> str:
     return f"{score / total * 100:.2f}/100.00"
 
 
-def read_overview(page: Page, quiz: str, submitted: bool = True) -> Overview:
+def read_overview(
+    page: Page, quiz: str, submitted: bool = True, state: str = ""
+) -> Overview:
+    debug = bool(os.environ.get("DALMS_DEBUG"))
     text = page.locator("body").inner_text()
-    marks = _value(text, FIELDS["marks"])
-    state = _value(text, FIELDS["state"])
-    if not submitted:
-        state = "failed"
-    elif state != "?":
-        state = state.lower()
+    values = {name: _value(text, label) for name, label in FIELDS.items() if name != "grade"}
+    marks = marks_ratio(text) or "?"
+    grade = _grade(marks)
+    if state:
+        state_value = state
+    elif not submitted:
+        state_value = "failed"
+    elif values["state"] != "?":
+        state_value = values["state"].lower()
+    else:
+        state_value = "?"
+    if debug:
+        lines = [line for line in text.splitlines() if any(label in line for label in FIELDS.values())]
+        print(f"[overview:page] quiz={quiz!r} url={page.url!r} title={page.title()!r} body_len={len(text)}")
+        print(f"[overview:lines] {ascii(lines[:20])}")
+        print(f"[overview:raw] {ascii(values)}")
+        print(f"[overview:final] submitted={submitted} state={state_value!r} marks={marks!r} grade={grade!r}")
     return Overview(
         quiz=quiz,
-        started=_value(text, FIELDS["started"]),
-        state=state,
-        completed=_value(text, FIELDS["completed"]),
-        time_taken=_value(text, FIELDS["time_taken"]),
+        started=values["started"],
+        state=state_value,
+        completed=values["completed"],
+        time_taken=values["time_taken"],
         marks=marks,
-        grade=_grade(marks),
+        grade=grade,
     )
 
 

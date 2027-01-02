@@ -26,6 +26,30 @@ def test_configure_llm_writes_provider_model_key_and_base_url(tmp_path: Path, mo
     assert "test-secret" not in capsys.readouterr().out
 
 
+def test_configure_llm_overwrites_blank_template_config(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    path = tmp_path / "LLM.json"
+    path.write_text('{"key": ""}', encoding="utf-8")
+    answers = iter(["Gemini", "gemini-3.5-flash-lite", "https://generativelanguage.googleapis.com/v1beta/openai/"])
+    monkeypatch.setattr("builtins.input", lambda _: next(answers))
+    monkeypatch.setattr("getpass.getpass", lambda _: "test-secret")
+
+    assert configure_llm(path) == 0
+    saved = json.loads(path.read_text(encoding="utf-8"))
+    assert saved["key"] == "test-secret"
+    assert saved["provider"] == "Gemini"
+
+
+def test_configure_llm_overwrites_corrupt_config(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    path = tmp_path / "LLM.json"
+    path.write_text("{bad json", encoding="utf-8")
+    answers = iter(["Gemini", "gemini-3.5-flash-lite", "https://generativelanguage.googleapis.com/v1beta/openai/"])
+    monkeypatch.setattr("builtins.input", lambda _: next(answers))
+    monkeypatch.setattr("getpass.getpass", lambda _: "test-secret")
+
+    assert configure_llm(path) == 0
+    assert json.loads(path.read_text(encoding="utf-8"))["key"] == "test-secret"
+
+
 def test_configure_llm_exit_cancels_without_saving(tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]) -> None:
     monkeypatch.setattr("builtins.input", lambda _: "exit")
     path = tmp_path / "LLM.json"

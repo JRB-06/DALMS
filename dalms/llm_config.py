@@ -58,7 +58,14 @@ def configure_llm(path: Path) -> int:
         config = _collect_config()
         if config is None:
             return 1
-        data = _read_config_file(path) if path.is_file() else {}
+        data = {}
+        if path.is_file():
+            try:
+                existing = json.loads(path.read_text(encoding="utf-8"))
+                if isinstance(existing, dict) and isinstance(existing.get("configs", []), list):
+                    data = existing
+            except (OSError, ValueError):
+                pass
         data.update(config)
         Path(path).write_text(json.dumps(data, indent=2) + "\n", encoding="utf-8")
         print("LLM configuration saved.")

@@ -32,6 +32,10 @@ Key: [API key given by your provider (this value is sensitive and hidden from in
 
 Base-url: [Can be auto-filled (press **enter** if available), if auto-fill is not available manual input is required]  
 
+### 4. Add LLM cofigurations (optional) **-llm add**
+Required values are similar needed for Step 3
+
+
 
 ## Run
 
